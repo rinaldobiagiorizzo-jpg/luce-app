@@ -1,0 +1,237 @@
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { StyleSheet, Text, View, ScrollView, Dimensions, Pressable, TextInput } from 'react-native';
+import Animated, { FadeInUp, useSharedValue, useAnimatedStyle, withTiming, Easing, interpolate, Extrapolation } from 'react-native-reanimated';
+import { PanGestureHandler } from 'react-native-gesture-handler';
+import { BlurView } from 'expo-blur';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { TopBar } from '../src/components/TopBar';
+import { colors } from '../src/theme/colors';
+import { SHARED_ACTIVITIES } from '../src/data/sharedData';
+import { sortActivitiesByMatch } from '../src/utils/algorithm';
+import { useUser } from '../src/context/UserContext';
+import { GlassView } from '../src/components/GlassView';
+import { Image } from 'expo-image';
+
+const { height } = Dimensions.get('window');
+
+export default function UtilitaMap() {
+  const { userData, setIsHubOpen, selectedActivityId, setSelectedActivityId, globalCategory, setGlobalCategory } = useUser();
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const PEEK_HEIGHT = 190;
+  const sheetY = useSharedValue(height - PEEK_HEIGHT);
+  const isSheetOpen = useSharedValue(0);
+
+  const toggleSheet = useCallback((open: boolean) => {
+    isSheetOpen.value = withTiming(open ? 1 : 0, { duration: 400, easing: Easing.bezier(0.25, 0.1, 0.25, 1) });
+    sheetY.value = withTiming(open ? 260 : height - PEEK_HEIGHT, { duration: 400, easing: Easing.bezier(0.25, 0.1, 0.25, 1) });
+    setIsHubOpen(open);
+  }, [isSheetOpen, sheetY, setIsHubOpen]);
+
+  useEffect(() => {
+    if (selectedActivityId) toggleSheet(true);
+  }, [selectedActivityId, toggleSheet]);
+
+  const filteredActivities = useMemo(() => {
+    const rawFiltered = SHARED_ACTIVITIES.filter(a => {
+      const isUtility = a.type === 'SERVICES' || a.type === 'WELLNESS' || a.type === 'STUDY';
+      const categoryMatch = globalCategory === 'ALL' || 
+                           (globalCategory === 'STUDIO' && a.type === 'STUDY') ||
+                           (globalCategory === 'SERVIZI' && a.type === 'SERVICES') ||
+                           (globalCategory === 'SPORT' && a.type === 'WELLNESS');
+      
+      const searchMatch = !globalSearch || a.title.toLowerCase().includes(globalSearch.toLowerCase());
+      
+      return isUtility && categoryMatch && searchMatch;
+    });
+    return sortActivitiesByMatch(rawFiltered, userData.interests);
+  }, [globalCategory, globalSearch, userData.interests]);
+
+  const isDark = userData.theme === 'DARK';
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: sheetY.value }],
+  }));
+
+  const blurStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(sheetY.value, [height - PEEK_HEIGHT, height - PEEK_HEIGHT - 50], [0, 1], Extrapolation.CLAMP);
+    return { opacity };
+  });
+
+  const handlePanelGesture = (event: any) => {
+    const { translationY } = event.nativeEvent;
+    if (translationY < -50) toggleSheet(true);
+    if (translationY > 50) toggleSheet(false);
+  };
+
+  return (
+    <View style={styles.container} pointerEvents="box-none">
+      <View style={{ zIndex: 100 }}>
+        <TopBar title="UTILITÀ" />
+      </View>
+
+      {selectedActivityId && (() => {
+        const activity = SHARED_ACTIVITIES.find(a => a.id === selectedActivityId);
+        if (!activity) return null;
+        return (
+          <Animated.View entering={FadeInUp} style={styles.floatingPreviewContainer}>
+            <GlassView intensity={40} tint={isDark ? "dark" : "light"} style={styles.richPreview}>
+              <Pressable onPress={() => setSelectedActivityId(null)} style={styles.closePreviewRich}>
+                <Feather name="x" size={20} color={isDark ? "#FFF" : "#000"} />
+              </Pressable>
+              <Image source={{ uri: activity.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={styles.richPreviewImg} />
+              <View style={styles.richPreviewInfo}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                  <View style={[styles.previewDot, { backgroundColor: activity.color }]} />
+                  <Text style={[styles.richPreviewTitle, { color: isDark ? '#FFF' : '#000' }]} numberOfLines={1}>{activity.title}</Text>
+                </View>
+                <Text style={styles.richPreviewSub} numberOfLines={1}>{activity.subtitle}</Text>
+                <Text style={styles.richPreviewDesc} numberOfLines={2}>{activity.desc}</Text>
+                
+                <Pressable onPress={() => router.push(`/activity/${activity.id}` as any)} style={styles.richPreviewBtn}>
+                  <Text style={styles.richPreviewBtnText}>Più info</Text>
+                  <Feather name="arrow-right" size={16} color="#000" />
+                </Pressable>
+              </View>
+            </GlassView>
+          </Animated.View>
+        );
+      })()}
+
+      <PanGestureHandler onGestureEvent={handlePanelGesture}>
+        <Animated.View style={[styles.sheetContainer, sheetStyle]} pointerEvents="box-none">
+          <Pressable onPress={() => toggleSheet(isSheetOpen.value === 0)} style={styles.seamlessContainer}>
+            <GlassView intensity={80} tint={isDark ? "dark" : "light"} style={styles.premiumHandle}>
+              <Feather name={isSheetOpen.value > 0.5 ? "chevron-down" : "chevron-up"} size={22} color={isDark ? "#FFF" : "#000"} />
+            </GlassView>
+          </Pressable>
+
+          <Animated.View style={[{ width: '100%', flex: 1 }, blurStyle]} pointerEvents="auto">
+            <BlurView intensity={90} tint={isDark ? "dark" : "light"} style={styles.sheetBlur}>
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetScrollContent}>
+                <View style={[styles.sectionWrapper, { marginBottom: 16, paddingHorizontal: 20 }]}>
+                  <View style={styles.searchContainer}>
+                    <Feather name="search" size={18} color="rgba(150,150,150,0.5)" />
+                    <TextInput
+                      placeholder="Cerca servizi..."
+                      placeholderTextColor="rgba(150,150,150,0.4)"
+                      style={[styles.searchInput, { color: isDark ? '#FFF' : '#000' }]}
+                      value={searchQuery}
+                      onChangeText={setSearchQuery}
+                    />
+                  </View>
+                </View>
+
+                <View style={[styles.sectionWrapper, { paddingHorizontal: 20, marginBottom: 24 }]}>
+                  <GlassView intensity={20} tint={isDark ? "dark" : "light"} style={styles.sosCard}>
+                    <View style={styles.sosItem}>
+                      <MaterialCommunityIcons name="phone-alert" size={24} color="#FF5252" />
+                      <View style={{ marginLeft: 16 }}>
+                        <Text style={[styles.sosTitle, { color: isDark ? '#FFF' : '#000' }]}>Emergenza 112</Text>
+                        <Text style={styles.itemSub}>Chiamata rapida di soccorso</Text>
+                      </View>
+                    </View>
+                  </GlassView>
+                </View>
+
+                <View style={styles.sectionHeader}>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#FFF' : '#000' }]}>Servizi Consigliati</Text>
+                  <Text style={styles.seeAll}>Tutti</Text>
+                </View>
+
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredScroll}>
+                  {filteredActivities.filter(a => a.coverImg).slice(0, 5).map((item) => (
+                    <Pressable key={item.id} onPress={() => setSelectedActivityId(item.id)}>
+                      <View style={styles.activityCard}>
+                        <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={styles.activityImage} />
+                        <View style={styles.cardOverlay} />
+                        <View style={styles.cardInfo}>
+                          <Text style={styles.cardTitle}>{item.title}</Text>
+                          <Text style={styles.cardSub}>{item.subtitle}</Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+
+                <View style={[styles.sectionHeader, { marginTop: 8 }]}>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#FFF' : '#000' }]}>Lista Completa</Text>
+                </View>
+
+                <View style={styles.listContainer}>
+                  {filteredActivities.map((item) => (
+                    <Pressable key={item.id} onPress={() => setSelectedActivityId(item.id)}>
+                      <GlassView intensity={15} tint={isDark ? "dark" : "light"} style={styles.listItemHorizontal}>
+                        <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={styles.listItemImg} />
+                        <View style={{ flex: 1, paddingLeft: 12 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                            <View style={[styles.itemDot, { backgroundColor: item.color, marginRight: 6 }]} />
+                            <Text style={[styles.itemTitle, { color: isDark ? '#FFF' : '#000' }]} numberOfLines={1}>{item.title}</Text>
+                          </View>
+                          <Text style={styles.itemSub} numberOfLines={1}>{item.subtitle}</Text>
+                          <Text style={styles.itemSubDetail} numberOfLines={1}>{item.participants} disponibili</Text>
+                        </View>
+                        <Feather name="chevron-right" size={18} color="rgba(150,150,150,0.5)" />
+                      </GlassView>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={{ height: 150 }} />
+              </ScrollView>
+            </BlurView>
+          </Animated.View>
+        </Animated.View>
+      </PanGestureHandler>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: 'transparent' },
+  sectionWrapper: { marginBottom: 16 },
+  sheetContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, height: height, zIndex: 999 },
+  sheetBlur: { width: '100%', flex: 1, overflow: 'hidden', borderTopLeftRadius: 40, borderTopRightRadius: 40 },
+  seamlessContainer: { width: '100%', alignItems: 'center', zIndex: 10, marginBottom: -28 },
+  premiumHandle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  sheetScrollContent: { paddingTop: 40, paddingBottom: 150 },
+  searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(150,150,150,0.08)', borderRadius: 16, paddingHorizontal: 16, height: 50 },
+  searchInput: { flex: 1, marginLeft: 12, fontSize: 15 },
+  listContainer: { paddingHorizontal: 20, gap: 12 },
+  listItem: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20 },
+  itemDot: { width: 10, height: 10, borderRadius: 5, marginRight: 12 },
+  itemTitle: { fontWeight: 'bold', fontSize: 15 },
+  itemSub: { fontSize: 12, color: 'rgba(150,150,150,0.6)', marginTop: 2 },
+  sosCard: { padding: 20, borderRadius: 24 },
+  sosItem: { flexDirection: 'row', alignItems: 'center' },
+  sosTitle: { fontWeight: 'bold', fontSize: 16 },
+  floatingPreviewContainer: { position: 'absolute', top: 110, left: 20, right: 20, alignItems: 'center', zIndex: 999 },
+  floatingPreview: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  previewDot: { width: 8, height: 8, borderRadius: 4, marginRight: 10 },
+  floatingPreviewText: { fontWeight: 'bold', fontSize: 14, marginRight: 12 },
+  closePreview: { padding: 4 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginBottom: 16 },
+  sectionTitle: { fontWeight: 'bold', fontSize: 20 },
+  seeAll: { fontWeight: 'bold', fontSize: 12, color: colors.accentAmber },
+  featuredScroll: { paddingHorizontal: 20, marginBottom: 24, gap: 16 },
+  activityCard: { width: 160, height: 220, borderRadius: 24, overflow: 'hidden', position: 'relative' },
+  activityImage: { width: '100%', height: '100%' },
+  cardOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.2)' },
+  cardInfo: { position: 'absolute', bottom: 16, left: 16 },
+  cardTitle: { color: '#FFF', fontWeight: 'bold', fontSize: 16 },
+  cardSub: { color: 'rgba(255,255,255,0.7)', fontSize: 11 },
+  listItemHorizontal: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 20 },
+  listItemImg: { width: 60, height: 60, borderRadius: 12 },
+  itemSubDetail: { fontSize: 11, color: colors.accentAmber, marginTop: 4, fontWeight: '600' },
+  richPreview: { width: '100%', borderRadius: 24, padding: 16, flexDirection: 'row', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.2, shadowRadius: 20, elevation: 15 },
+  closePreviewRich: { position: 'absolute', top: 12, right: 12, zIndex: 10, padding: 4, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 12 },
+  richPreviewImg: { width: 90, height: 110, borderRadius: 16 },
+  richPreviewInfo: { flex: 1, paddingLeft: 16, justifyContent: 'center' },
+  richPreviewTitle: { fontWeight: 'bold', fontSize: 18, flex: 1 },
+  richPreviewSub: { fontSize: 13, color: 'rgba(150,150,150,0.8)', marginBottom: 4 },
+  richPreviewDesc: { fontSize: 12, color: 'rgba(150,150,150,0.6)', marginBottom: 12 },
+  richPreviewBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.accentAmber, alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, gap: 8 },
+  richPreviewBtnText: { fontWeight: 'bold', fontSize: 13, color: '#000' },
+});
+

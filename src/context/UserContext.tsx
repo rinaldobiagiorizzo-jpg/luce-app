@@ -1,0 +1,127 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export interface UserData {
+  name: string;
+  interests: string[];
+  avatar: string | null;
+  theme: 'DARK' | 'LIGHT';
+  hasSeenOnboarding: boolean;
+  age?: string;
+  bio?: string;
+  userActivities: any[];
+  userAgenda: any[];
+  settings: {
+    language: string;
+    showOnMap: boolean;
+    locationSharing: boolean;
+    pushNotifications: boolean;
+    eventAlerts: boolean;
+    promoAlerts: boolean;
+  };
+}
+
+interface UserContextType {
+  userData: UserData;
+  updateUserData: (data: Partial<UserData>) => void;
+  isLoading: boolean;
+  isHubOpen: boolean;
+  setIsHubOpen: (open: boolean) => void;
+  selectedActivityId: string | null;
+  setSelectedActivityId: (id: string | null) => void;
+  globalSearch: string;
+  setGlobalSearch: (search: string) => void;
+  globalCategory: string;
+  setGlobalCategory: (category: string) => void;
+  completeOnboarding: (profileData: Partial<UserData>) => void;
+}
+
+const DEFAULT_USER: UserData = {
+  name: 'Alessandro',
+  interests: [],
+  avatar: 'https://i.pravatar.cc/150?img=11',
+  theme: 'DARK',
+  hasSeenOnboarding: false,
+  userActivities: [],
+  userAgenda: [
+    { id: 't1', time: '09:30', title: 'Ripasso Analisi II', location: 'Biblioteca Centrale', icon: 'book' },
+  ],
+  settings: {
+    language: 'IT',
+    showOnMap: true,
+    locationSharing: false,
+    pushNotifications: true,
+    eventAlerts: true,
+    promoAlerts: false,
+  }
+};
+
+const UserContext = createContext<UserContextType | undefined>(undefined);
+
+export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [userData, setUserData] = useState<UserData>(DEFAULT_USER);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isHubOpen, setIsHubOpen] = useState(false);
+  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [globalCategory, setGlobalCategory] = useState('ALL');
+
+  useEffect(() => {
+    loadUserData();
+  }, []);
+
+  const loadUserData = async () => {
+    try {
+      const savedData = await AsyncStorage.getItem('user_data');
+      if (savedData) {
+        const parsed = JSON.parse(savedData);
+        setUserData({ ...DEFAULT_USER, ...parsed });
+      }
+    } catch (e) {
+      console.error('Failed to load user data', e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateUserData = async (data: Partial<UserData>) => {
+    const newData = { ...userData, ...data };
+    setUserData(newData);
+    try {
+      await AsyncStorage.setItem('user_data', JSON.stringify(newData));
+    } catch (e) {
+      console.error('Failed to save user data', e);
+    }
+  };
+
+  const completeOnboarding = async (profileData: Partial<UserData>) => {
+    await updateUserData({ hasSeenOnboarding: true, ...profileData });
+  };
+
+  return (
+    <UserContext.Provider value={{ 
+      userData, 
+      updateUserData, 
+      isLoading, 
+      isHubOpen, 
+      setIsHubOpen,
+      selectedActivityId,
+      setSelectedActivityId,
+      globalSearch,
+      setGlobalSearch,
+      globalCategory,
+      setGlobalCategory,
+      completeOnboarding
+    }}>
+      {children}
+    </UserContext.Provider>
+  );
+};
+
+export const useUser = () => {
+  const context = useContext(UserContext);
+  if (context === undefined) {
+    throw new Error('useUser must be used within a UserProvider');
+  }
+  return context;
+};
