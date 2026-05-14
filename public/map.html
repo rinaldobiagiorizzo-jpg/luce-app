@@ -1,105 +1,790 @@
+<!--
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+-->
 <!DOCTYPE html>
-<html>
+<html lang="it">
+
 <head>
   <meta charset="utf-8" />
-  <title>UniWay Map (Google Style)</title>
-  <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>UniWay — Demo Modalità 3D</title>
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+  <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
   <style>
-    body { margin: 0; padding: 0; background: #f0f0f0; }
-    #map { position: absolute; top: 0; bottom: 0; width: 100%; height: 100%; }
-    .custom-marker {
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      background: #000;
+      font-family: 'Segoe UI', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw
+    }
+
+    #map {
+      position: absolute;
+      inset: 0
+    }
+
+    canvas#overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 16px
+    }
+
+    #logo {
+      color: #FFCA28;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px rgba(255, 202, 40, 0.6)
+    }
+
+    #logo span {
+      color: rgba(255, 255, 255, 0.4);
+      font-weight: 300;
+      font-size: 12px;
+      display: block;
+      letter-spacing: 1px;
+      margin-top: 2px
+    }
+
+    #compass {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 202, 40, 0.4);
+      background: rgba(10, 10, 20, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: opacity .3s
+    }
+
+    #compass.hidden {
+      opacity: 0
+    }
+
+    #needle {
+      width: 4px;
+      height: 20px;
+      border-radius: 2px;
+      background: linear-gradient(to bottom, #FFCA28 50%, rgba(255, 255, 255, 0.15) 50%);
+      transform-origin: center bottom;
+      position: absolute;
+      bottom: 50%;
+      transition: transform .1s linear
+    }
+
+    #compass-n {
+      color: #FFCA28;
+      font-size: 8px;
+      font-weight: bold;
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      letter-spacing: 1px
+    }
+
+    /* Buttons */
+    #controls {
+      display: none
+    }
+
+    .btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 26px;
+      border: 1.5px solid rgba(255, 202, 40, 0.3);
+      background: rgba(10, 10, 20, 0.75);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .25s;
+      gap: 2px
+    }
+
+    .btn:hover {
+      border-color: rgba(255, 202, 40, 0.8);
+      background: rgba(255, 202, 40, 0.1)
+    }
+
+    .btn.active {
+      background: #FFCA28;
+      border-color: #FFCA28
+    }
+
+    .btn svg {
       width: 20px;
       height: 20px;
-      border-radius: 50%;
-      border: 2px solid white;
-      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+      fill: none;
+      stroke: #FFCA28;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round
     }
-    .marker-glow {
+
+    .btn.active svg {
+      stroke: #000
+    }
+
+    .btn-label {
+      font-size: 7px;
+      font-weight: bold;
+      color: #FFCA28;
+      letter-spacing: 1px
+    }
+
+    .btn.active .btn-label {
+      color: #000
+    }
+
+    /* Badge mode */
+    #mode-badge {
       position: absolute;
+      bottom: 180px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 202, 40, 0.12);
+      border: 1px solid rgba(255, 202, 40, 0.4);
+      border-radius: 20px;
+      padding: 5px 16px;
+      color: #FFCA28;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      transition: opacity .4s;
+      opacity: 0
+    }
+
+    #mode-badge.show {
+      opacity: 1
+    }
+
+    /* Info card */
+    #info-card {
+      position: absolute;
+      bottom: 180px;
+      left: 16px;
+      right: 80px;
+      background: rgba(10, 10, 20, 0.85);
+      border: 1px solid rgba(255, 202, 40, 0.25);
+      border-radius: 16px;
+      padding: 14px 16px;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      transform: translateY(120px);
+      transition: transform .35s cubic-bezier(.2, .8, .3, 1);
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    #info-card.show {
+      transform: translateY(0)
+    }
+
+    #card-dot {
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      transition: all 0.3s ease;
+      flex-shrink: 0
+    }
+
+    #card-title {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700
+    }
+
+    #card-dist {
+      color: rgba(255, 202, 40, 0.8);
+      font-size: 11px;
+      margin-top: 2px
+    }
+
+    #card-close {
+      margin-left: auto;
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 18px;
+      line-height: 1
+    }
+
+    #card-close:hover {
+      color: #fff
+    }
+
+    /* Keyboard hint */
+    #hint {
+      position: absolute;
+      bottom: 140px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 255, 255, 0.25);
+      font-size: 11px;
+      z-index: 20;
+      letter-spacing: .5px;
+      text-align: center
+    }
+
+    /* Photo Card Markers */
+    .photo-marker-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .photo-marker-wrapper:hover {
+      transform: scale(1.1) translateY(-5px);
+      z-index: 1000 !important;
+    }
+
+    .photo-marker {
+      width: 58px;
+      height: 74px;
+      border-radius: 14px;
+      padding: 3px;
+      background: rgba(20, 20, 25, 0.85); /* Dark Glass */
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 202, 40, 0.6); /* Amber glow border */
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 12px rgba(255,202,40,0.2);
+      position: relative;
+    }
+
+    .photo-marker-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .photo-marker-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    .photo-marker-badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: #FFCA28;
+      color: #000;
+      font-size: 10px;
+      font-weight: 900;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 11px;
+      border: 2px solid #1a1a1a;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    
+    .photo-marker-label {
+      color: #FFCA28;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(10, 10, 15, 0.9);
+      padding: 4px 10px;
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+      border: 1px solid rgba(255,202,40,0.3);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
   </style>
 </head>
+
 <body>
   <div id="map"></div>
+  <canvas id="overlay"></canvas>
+
+  <div id="hud">
+    <div id="compass" class="hidden">
+      <div id="needle"></div>
+      <div id="compass-n">N</div>
+    </div>
+  </div>
+
+  <div id="mode-badge">VISTA 3D</div>
+  <div id="hint">← → per ruotare la bussola • Click su un marker per info</div>
+
+  <div id="controls">
+    <div class="btn" id="btn3d" onclick="toggle3D()" title="Modalità 3D">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+      </svg>
+      <span class="btn-label">3D</span>
+    </div>
+    <div class="btn" id="btnLocate" onclick="locateUser()" title="Centra su di me">
+      <svg viewBox="0 0 24 24">
+        <polygon points="3 11 22 2 13 21 11 13 3 11" />
+      </svg>
+      <span class="btn-label">GPS</span>
+    </div>
+  </div>
+
+  <div id="info-card">
+    <div id="card-dot"></div>
+    <div>
+      <div id="card-title"></div>
+      <div id="card-dist"></div>
+    </div>
+    <div id="card-close" onclick="closeCard()">×</div>
+  </div>
+
   <script>
-    var map;
-    var markersLayer = L.layerGroup();
-    var glowsLayer = L.layerGroup();
-    var markersData = [];
+    // ── Data ────────────────────────────────────────────────────────────────────────
+    var POIS = [
+      { id: 'p1', title: 'Salsamenteria Roscioli', type: 'FOOD', color: '#FF6B6B', lat: 41.8954, lng: 12.4754 },
+      { id: 'p2', title: 'Circolo Degli Illuminati', type: 'NIGHT', color: '#A855F7', lat: 41.8965, lng: 12.4823 },
+      { id: 'p3', title: 'Bar San Calisto', type: 'FOOD', color: '#FF6B6B', lat: 41.8900, lng: 12.4691 },
+      { id: 'p4', title: 'Rashomon Club', type: 'NIGHT', color: '#A855F7', lat: 41.8877, lng: 12.4712 },
+      { id: 'p5', title: 'Forno Campo de\' Fiori', type: 'FOOD', color: '#FF6B6B', lat: 41.8957, lng: 12.4724 },
+      { id: 'p6', title: 'Jerry Thomas Project', type: 'NIGHT', color: '#A855F7', lat: 41.8960, lng: 12.4733 },
+      { id: 'p7', title: 'Pizzarium Bonci', type: 'FOOD', color: '#FF6B6B', lat: 41.9071, lng: 12.4595 },
+    ];
 
-    function initMap(center) {
-      if (map) return;
-      
-      map = L.map('map', {
-        zoomControl: false,
-        attributionControl: false
-      }).setView(center || [41.9028, 12.4964], 14);
+    var userPos = { lat: 41.8930, lng: 12.4760 };
+    var bearing = 0;
+    var is3D = false;
+    var animId = null;
+    var photoMarkers = [];
+    var PHOTOS = [];
 
-      // Google Maps Road Layer
-      L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-        maxZoom: 20,
-        subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
-      }).addTo(map);
+    // ── Map ────────────────────────────────────────────────────────────────────────
+    var map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+      center: [userPos.lng, userPos.lat],
+      zoom: 14.5, pitch: 45, antialias: true
+    });
 
-      markersLayer.addTo(map);
-      glowsLayer.addTo(map);
+    // User marker
+    var userEl = document.createElement('div');
+    userEl.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 10px rgba(255,202,40,.9))"><path d="M12 2L21 21l-9-4-9 4z" fill="#FFCA28"/></svg>';
+    userEl.style.cssText = 'animation:pulse 2s infinite';
+    var style = document.createElement('style');
+    style.textContent = '@keyframes pulse{0%,100%{filter:drop-shadow(0 0 6px rgba(255,202,40,.6))}50%{filter:drop-shadow(0 0 20px rgba(255,202,40,1))}}';
+    document.head.appendChild(style);
 
-      // Notify parent
-      window.parent.postMessage({ type: 'MAP_READY' }, '*');
+    var userMarker = new maplibregl.Marker({ element: userEl, pitchAlignment: 'map' })
+      .setLngLat([userPos.lng, userPos.lat]).addTo(map);
+
+    // Native POI markers will be rendered via WebGL to prevent jittering
+    function renderNativeMarkers() {
+      var geojson = {
+        type: 'FeatureCollection',
+        features: POIS.map(function (p) {
+          return { type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: p };
+        })
+      };
+
+      if (!map.getSource('pois')) {
+        map.addSource('pois', { type: 'geojson', data: geojson });
+
+        map.addLayer({
+          id: 'pois-glow',
+          type: 'circle',
+          source: 'pois',
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 15, 18, 40],
+            'circle-color': ['get', 'color'],
+            'circle-opacity': 0.5,
+            'circle-blur': 0.8,
+            'circle-pitch-alignment': 'map'
+          }
+        });
+
+        map.addLayer({
+          id: 'pois-core',
+          type: 'circle',
+          source: 'pois',
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 6, 18, 14],
+            'circle-color': ['get', 'color'],
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': '#ffffff',
+            'circle-pitch-alignment': 'map'
+          }
+        });
+
+        map.on('click', 'pois-core', function (e) {
+          var p = e.features[0].properties;
+          openCard(p);
+          sendToRN({ type: 'MARKER_CLICK', id: p.id });
+        });
+        map.on('mouseenter', 'pois-core', function () { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'pois-core', function () { map.getCanvas().style.cursor = ''; });
+      } else {
+        map.getSource('pois').setData(geojson);
+      }
     }
 
-    function updateMarkers() {
-      if (!map) return;
-      markersLayer.clearLayers();
-      glowsLayer.clearLayers();
+    function sendToRN(msg) {
+      var str = JSON.stringify(msg);
+      try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(str); } catch (e) { }
+      try { window.parent.postMessage(str, '*'); } catch (e) { }
+    }
 
-      markersData.forEach(m => {
-        // Add Glow
-        const radius = m.isPersonal ? 100 : 40;
-        const opacity = m.isPersonal ? 0.3 : 0.15;
-        
-        const glowIcon = L.divIcon({
-          className: '',
-          html: `<div style="width: ${radius*2}px; height: ${radius*2}px; background: ${m.color}; opacity: ${opacity}; border-radius: 50%; filter: blur(20px); transform: translate(-50%, -50%);"></div>`,
-          iconSize: [0, 0]
-        });
-        L.marker([m.lat, m.lng], { icon: glowIcon, interactive: false }).addTo(glowsLayer);
+    function updateMarkers(newMarkers) {
+      POIS = newMarkers || [];
+      if (map.isStyleLoaded()) {
+        renderNativeMarkers();
+      }
+    }
 
-        // Add Marker
-        const markerIcon = L.divIcon({
-          className: '',
-          html: `<div style="width: 12px; height: 12px; background: ${m.color}; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 10px rgba(0,0,0,0.5); transform: translate(-50%, -50%);"></div>`,
-          iconSize: [0, 0]
-        });
+    function updateUserLocation(loc, shouldFly) {
+      userPos = { lat: loc.latitude, lng: loc.longitude };
+      userMarker.setLngLat([userPos.lng, userPos.lat]);
+      if (shouldFly) map.flyTo({ center: [userPos.lng, userPos.lat], zoom: is3D ? 18 : 15, pitch: is3D ? 72 : 45, duration: 1500 });
+    }
 
-        L.marker([m.lat, m.lng], { icon: markerIcon })
-          .on('click', () => {
-            window.parent.postMessage({ type: 'MARKER_PRESS', id: m.id }, '*');
-          })
-          .addTo(markersLayer);
+    function updatePhotoScales() {
+      var zoom = map.getZoom();
+      // Calcoliamo la scala: 1.0 a zoom 15, più piccolo se allontani.
+      var scale = Math.max(0.15, Math.min(1.2, (zoom - 10) / 4.5));
+      photoMarkers.forEach(function(m) {
+        var el = m.getElement();
+        if (el && el.firstChild) {
+          el.firstChild.style.transform = 'scale(' + scale + ')';
+          el.firstChild.style.transformOrigin = 'bottom center';
+        }
       });
     }
 
-    window.addEventListener('message', function(event) {
-      const data = event.data;
-      if (data.type === 'INIT') {
-        initMap(data.center);
-      } else if (data.type === 'UPDATE_MARKERS') {
-        markersData = data.markers;
-        updateMarkers();
-      } else if (data.type === 'SELECT_MARKER') {
-        const marker = markersData.find(m => m.id === data.id);
-        if (marker && map) {
-          map.flyTo([marker.lat, marker.lng], 16);
+    map.on('zoom', updatePhotoScales);
+
+    function updatePhotos(newPhotos) {
+      photoMarkers.forEach(function(m) { m.remove(); });
+      photoMarkers = [];
+      PHOTOS = newPhotos || [];
+
+      PHOTOS.forEach(function(p) {
+        var container = document.createElement('div');
+        container.className = 'photo-marker-container';
+
+        var wrapper = document.createElement('div');
+        wrapper.className = 'photo-marker-wrapper';
+        
+        var el = document.createElement('div');
+        el.className = 'photo-marker';
+        
+        var inner = document.createElement('div');
+        inner.className = 'photo-marker-inner';
+        
+        var img = document.createElement('img');
+        img.className = 'photo-marker-img';
+        img.src = p.url;
+        
+        inner.appendChild(img);
+        el.appendChild(inner);
+        wrapper.appendChild(el);
+        
+        if (p.count > 1) {
+          var badge = document.createElement('div');
+          badge.className = 'photo-marker-badge';
+          badge.innerText = '+' + (p.count - 1);
+          el.appendChild(badge);
         }
+        
+        var label = document.createElement('div');
+        label.className = 'photo-marker-label';
+        label.innerText = 'Vedi Ricordo';
+        if (p.count > 1) {
+          label.innerText = 'Più di altri ' + p.count + ' qui';
+        }
+        wrapper.appendChild(label);
+        
+        wrapper.onclick = function() {
+          sendToRN({ type: 'PHOTO_CLICK', id: p.id });
+        };
+        
+        container.appendChild(wrapper);
+
+        var marker = new maplibregl.Marker({ element: container, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' })
+          .setLngLat([p.lng, p.lat])
+          .addTo(map);
+        photoMarkers.push(marker);
+      });
+      updatePhotoScales();
+    }
+
+    // ── 3D Buildings & Init ────────────────────────────────────────────────────────
+    var currentTheme = 'DARK';
+
+    function addBuildings() {
+      var sources = map.getStyle().sources;
+      var buildingSrc = null;
+      Object.keys(sources).forEach(function (k) { if (sources[k].type === 'vector') buildingSrc = k; });
+
+      var layers = map.getStyle().layers;
+      var buildingLayer = layers.find(function (l) { return l['source-layer'] === 'building' || (l.id && l.id.includes('building')); });
+      if (!buildingLayer) return;
+      var src = buildingLayer.source || buildingSrc;
+      var srcLayer = buildingLayer['source-layer'] || 'building';
+
+      var fillColor = currentTheme === 'LIGHT' ? '#e0e0e0' : '#0a0a16';
+
+      if (!map.getLayer('uni-bld-fill')) {
+        map.addLayer({
+          id: 'uni-bld-fill', type: 'fill-extrusion', source: src, 'source-layer': srcLayer,
+          paint: {
+            'fill-extrusion-color': fillColor, 'fill-extrusion-height': ['coalesce', ['get', 'height'], 10],
+            'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': 0
+          }
+        }, buildingLayer.id);
       }
+      if (!map.getLayer('uni-bld-glow')) {
+        map.addLayer({
+          id: 'uni-bld-glow', type: 'fill-extrusion', source: src, 'source-layer': srcLayer,
+          paint: {
+            'fill-extrusion-color': '#FFCA28', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 10],
+            'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': 0
+          }
+        }, buildingLayer.id);
+      }
+
+      // Re-apply opacity if we are in 3D mode
+      if (is3D) {
+        setBuildingOpacity(0.97, 0.07);
+      }
+    }
+
+    map.on('style.load', function () {
+      renderNativeMarkers();
+      addBuildings();
     });
+
+    map.on('load', function () {
+      sendToRN({ type: 'MAP_LOADED' });
+    });
+
+    function setBuildingOpacity(fillOp, glowOp) {
+      try {
+        if (map.getLayer('uni-bld-fill')) map.setPaintProperty('uni-bld-fill', 'fill-extrusion-opacity', fillOp);
+        if (map.getLayer('uni-bld-glow')) map.setPaintProperty('uni-bld-glow', 'fill-extrusion-opacity', glowOp);
+      } catch (e) { }
+    }
+
+    // ── Canvas Overlay ────────────────────────────────────────────────────────────
+    var cv = document.getElementById('overlay');
+    var ctx = cv.getContext('2d');
+
+    function dist(a, b) {
+      var R = 6371000, dlat = (b.lat - a.lat) * Math.PI / 180, dlng = (b.lng - a.lng) * Math.PI / 180;
+      var s = Math.sin(dlat / 2) * Math.sin(dlat / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dlng / 2) * Math.sin(dlng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+    }
+    function bearingTo(a, b) {
+      var y = Math.sin((b.lng - a.lng) * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180);
+      var x = Math.cos(a.lat * Math.PI / 180) * Math.sin(b.lat * Math.PI / 180) - Math.sin(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.cos((b.lng - a.lng) * Math.PI / 180);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+    function angDiff(a, b) { var d = ((b - a + 180) % 360) - 180; return d < -180 ? d + 360 : d; }
+
+    function drawFrame() {
+      cv.width = window.innerWidth; cv.height = window.innerHeight;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (!is3D) { animId = requestAnimationFrame(drawFrame); return; }
+
+      var now = Date.now();
+      POIS.forEach(function (p) {
+        var sp = map.project([p.lng, p.lat]);
+        if (sp.x < -60 || sp.x > cv.width + 60 || sp.y < -60 || sp.y > cv.height + 60) return;
+        var d = dist(userPos, { lat: p.lat, lng: p.lng });
+        var br = bearingTo(userPos, { lat: p.lat, lng: p.lng });
+        var inFront = Math.abs(angDiff(bearing, br)) < 35;
+        var sz = Math.max(9, Math.min(26, 800 / (d + 1)));
+        var pulse = inFront ? 1 + 0.12 * Math.sin(now / 380) : 1;
+        sz *= pulse;
+
+        if (inFront) {
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, sz + 10, 0, Math.PI * 2);
+          ctx.fillStyle = p.color + '25'; ctx.shadowColor = p.color; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0;
+        }
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sz, 0, Math.PI * 2);
+        ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = inFront ? 22 : 10; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sz, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        if (d < 1000) {
+          var lbl = Math.round(d) + 'm';
+          ctx.font = 'bold ' + (Math.max(9, sz * .65)) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 5;
+          ctx.fillStyle = inFront ? '#FFCA28' : 'rgba(255,255,255,.8)';
+          ctx.fillText(lbl, sp.x, sp.y - sz - 7);
+          if (inFront) { ctx.fillText(p.title, sp.x, sp.y - sz - 20); }
+          ctx.shadowBlur = 0;
+        }
+      });
+      animId = requestAnimationFrame(drawFrame);
+    }
+
+    // ── Compass ───────────────────────────────────────────────────────────────────
+    var needle = document.getElementById('needle');
+    function setBearing(b) {
+      bearing = ((b % 360) + 360) % 360;
+      needle.style.transform = 'rotate(' + (-bearing) + 'deg)';
+      if (is3D) map.setBearing(bearing);
+    }
+
+    function handleMsg(raw) {
+      try {
+        var d = JSON.parse(raw);
+        if (d.type === 'UPDATE_MARKERS') updateMarkers(d.markers);
+        else if (d.type === 'UPDATE_USER_LOCATION') updateUserLocation(d.location, false);
+        else if (d.type === 'FLY_TO_USER') updateUserLocation(d.location, true);
+        else if (d.type === 'SET_3D_MODE') {
+          if ((d.mode === '3D') !== is3D) {
+            toggle3D();
+          }
+        }
+        else if (d.type === 'LOCATE_USER') {
+          locateUser();
+        }
+      } catch (e) { }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') setBearing(bearing - 5);
+      if (e.key === 'ArrowRight') setBearing(bearing + 5);
+    });
+
+    // DeviceOrientation
+    if (typeof DeviceOrientationEvent !== 'undefined') {
+      function tryOrient() {
+        window.addEventListener('deviceorientationabsolute', function (e) { setBearing(e.alpha || 0) }, true);
+        window.addEventListener('deviceorientation', function (e) { setBearing(e.alpha || 0) }, true);
+      }
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        document.addEventListener('click', function once() { DeviceOrientationEvent.requestPermission().then(function (s) { if (s === 'granted') tryOrient(); }); document.removeEventListener('click', once); }, { once: true });
+      } else { tryOrient(); }
+    }
+
+    // ── Toggle 3D ─────────────────────────────────────────────────────────────────
+    function toggle3D() {
+      is3D = !is3D;
+      var btn = document.getElementById('btn3d');
+      var compass = document.getElementById('compass');
+      var badge = document.getElementById('mode-badge');
+
+      if (is3D) {
+        btn.classList.add('active');
+        compass.classList.remove('hidden');
+        badge.classList.add('show');
+        setBuildingOpacity(0.97, 0.07);
+        map.flyTo({ center: [userPos.lng, userPos.lat], zoom: 18, pitch: 72, bearing: bearing, duration: 1800, essential: true });
+        if (animId) cancelAnimationFrame(animId);
+        drawFrame();
+      } else {
+        btn.classList.remove('active');
+        compass.classList.add('hidden');
+        badge.classList.remove('show');
+        setBuildingOpacity(0, 0);
+        map.flyTo({ zoom: 14.5, pitch: 45, bearing: 0, duration: 1200, essential: true });
+        if (animId) { cancelAnimationFrame(animId); animId = null; }
+        ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+    }
+
+    // ── Locate ───────────────────────────────────────────────────────────────────
+    function locateUser() {
+      flyToFallback();
+    }
+    function flyToFallback() {
+      map.flyTo({ center: [userPos.lng, userPos.lat], zoom: is3D ? 18 : 15, pitch: is3D ? 72 : 45, bearing: bearing, duration: 1500, essential: true });
+    }
+
+    // ── Info Card ─────────────────────────────────────────────────────────────────
+    function openCard(p) {
+      var d = Math.round(dist(userPos, { lat: p.lat, lng: p.lng }));
+      document.getElementById('card-dot').style.background = p.color;
+      document.getElementById('card-dot').style.boxShadow = '0 0 10px ' + p.color;
+      document.getElementById('card-title').textContent = p.title;
+      document.getElementById('card-dist').textContent = (d < 1000 ? d + 'm' : (d / 1000).toFixed(1) + 'km') + ' · ' + p.type;
+      document.getElementById('info-card').classList.add('show');
+    }
+    function closeCard() { document.getElementById('info-card').classList.remove('show'); }
+
+    // Redraw on map move in 3D
+    map.on('render', function () { if (is3D && !animId) drawFrame(); });
+    window.addEventListener('resize', function () { cv.width = window.innerWidth; cv.height = window.innerHeight; });
+    // ── Messages from RN ─────────────────────────────────────────────────────────
+    function handleMsg(raw) {
+      try {
+        var d = JSON.parse(raw);
+        if (d.type === 'UPDATE_MARKERS') updateMarkers(d.markers);
+        else if (d.type === 'UPDATE_PHOTOS') updatePhotos(d.photos);
+        else if (d.type === 'UPDATE_USER_LOCATION') updateUserLocation(d.location, false);
+        else if (d.type === 'FLY_TO_USER') updateUserLocation(d.location, true);
+        else if (d.type === 'SET_3D_MODE') {
+          if ((d.mode === '3D') !== is3D) {
+            toggle3D();
+          }
+        }
+        else if (d.type === 'LOCATE_USER') {
+          locateUser();
+        }
+        else if (d.type === 'SET_THEME') {
+          currentTheme = d.theme;
+          var newStyle = d.theme === 'LIGHT' ? 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json' : 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+          if (!map.getStyle() || map.getStyle().sprite !== newStyle) {
+            try {
+              if (!map.getStyle() || !map.getStyle().sprite || !map.getStyle().sprite.includes(d.theme === 'LIGHT' ? 'positron' : 'dark-matter')) {
+                map.setStyle(newStyle);
+              }
+            } catch (e) {
+              map.setStyle(newStyle);
+            }
+          }
+          document.body.style.background = d.theme === 'LIGHT' ? '#F2F2F4' : '#000';
+        }
+      } catch (e) { }
+    }
+    document.addEventListener('message', function (e) { handleMsg(e.data); });
+    window.addEventListener('message', function (e) { handleMsg(e.data); });
   </script>
 </body>
+
 </html>

@@ -1,13 +1,12 @@
 {
   "expo": {
     "name": "luce-app",
-    "slug": "uniway",
+    "slug": "luce",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "luceapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rinaldorizzosorganization.uniway",
@@ -22,12 +21,11 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.rinaldorizzosorganization.uniway",
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSy..." 
+          "apiKey": "AIzaSy..."
         }
       }
     },
@@ -49,7 +47,8 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -58,9 +57,15 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "91cb95af-3429-43aa-a23c-eea4720d1bf0"
+        "projectId": "60c76321-eb9b-4080-8461-3adb3b5c76bd"
       }
     },
-    "owner": "rinaldo-rizzos-organization"
+    "owner": "rinaldo-rizzos-organization",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/60c76321-eb9b-4080-8461-3adb3b5c76bd"
+    }
   }
 }

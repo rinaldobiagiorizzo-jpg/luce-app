@@ -1,13 +1,33 @@
-import React from 'react';
-import { StyleSheet, Pressable, Dimensions } from 'react-native';
+/**
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+ */
+import { Feather } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter, usePathname } from 'expo-router';
-import Animated, { FadeInUp, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { rounded, spacing } from '../theme/spacing';
+import { Image } from 'expo-image';
+import { usePathname, useRouter } from 'expo-router';
+import React, { useCallback, useRef, useState } from 'react';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming
+} from 'react-native-reanimated';
 import { useUser } from '../context/UserContext';
+import { rounded, spacing } from '../theme/spacing';
 
-const { width } = Dimensions.get('window');
+const NAV_ITEMS = [
+  { id: 'locali', path: '/', icon: 'map', label: 'Esplora' },
+  { id: 'cultura', path: '/cultura', icon: 'image', label: 'Cultura' },
+  { id: 'utilita', path: '/utilita', icon: 'briefcase', label: 'Utilità' },
+];
+
+const SPRING_CONFIG = { damping: 24, stiffness: 220, mass: 0.75 };
 
 export const NavigationBar = () => {
   const { userData } = useUser();
@@ -15,67 +35,182 @@ export const NavigationBar = () => {
   const pathname = usePathname();
   const isDark = userData.theme === 'DARK';
 
-  const NAV_ITEMS = [
-    { id: 'locali', path: '/', icon: 'map', type: 'Feather' },
-    { id: 'cultura', path: '/cultura', icon: 'image', type: 'Feather' },
-    { id: 'utilita', path: '/utilita', icon: 'briefcase', type: 'Feather' },
-    { id: 'profilo', path: '/profilo', icon: 'user', type: 'Feather' },
-  ];
+  const tabPositions = useRef<number[]>([]);
+  const tabWidths = useRef<number[]>([]);
 
-  // Calculate the active index to move the indicator
-  const activeIndex = NAV_ITEMS.findIndex(item => item.path === pathname);
-  const activePosition = activeIndex !== -1 ? activeIndex : 0;
+  const indicatorX = useSharedValue(-1000);
+  const indicatorScale = useSharedValue(1);
+  const indicatorWidth = useSharedValue(56);
+  const indicatorOpacity = useSharedValue(pathname === '/profilo' ? 0 : 1);
 
-  // Total padding is 48 (24 horizontal * 2), gap/spacing between items is handled by flex 'space-between'
-  // The pill width is full width minus margin (left + right spacing.lg = 48)
-  const pillWidth = width - (spacing.lg * 2);
-  const internalWidth = pillWidth - 48; // padding
-  const itemWidth = 48; // width of the navItem
+  // Active index for label animation
+  const [activeIndex, setActiveIndex] = useState(
+    () => Math.max(NAV_ITEMS.findIndex(i => i.path === pathname), 0)
+  );
 
-  // Calculate exact x position for the absolute fluid indicator
-  // If 4 items, there are 3 gaps.
-  const gap = (internalWidth - (itemWidth * 4)) / 3;
+  const onTabLayout = useCallback(
+    (index: number) => (e: LayoutChangeEvent) => {
+      const { x, width } = e.nativeEvent.layout;
+      tabPositions.current[index] = x;
+      tabWidths.current[index] = width;
 
-  const animatedIndicatorStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        { translateX: withSpring(activePosition * (itemWidth + gap), { damping: 15, stiffness: 120 }) }
-      ]
-    };
-  });
+      // Once all tabs measured, snap indicator to active position
+      if (tabPositions.current.filter(v => v !== undefined).length === NAV_ITEMS.length) {
+        const ai = Math.max(NAV_ITEMS.findIndex(i => i.path === pathname), 0);
+        const pos = tabPositions.current[ai] + tabWidths.current[ai] / 2 - 24;
+        indicatorX.value = pos;
+      }
+    },
+    [pathname]
+  );
+
+  const handlePress = useCallback(
+    (index: number, path: string) => {
+      const pos = tabPositions.current[index];
+      if (pos !== undefined) {
+        // Squeeze then fly
+        indicatorScale.value = withTiming(0.78, {
+          duration: 70,
+          easing: Easing.out(Easing.quad),
+        }, () => {
+          const cx = tabPositions.current[index] + tabWidths.current[index] / 2 - 24;
+          indicatorX.value = withSpring(cx, SPRING_CONFIG);
+          indicatorScale.value = withSpring(1, { damping: 12, stiffness: 280 });
+        });
+      }
+      setActiveIndex(index);
+      router.push(path as any);
+    },
+    [router]
+  );
+
+  React.useEffect(() => {
+    indicatorOpacity.value = withTiming(pathname === '/profilo' ? 0 : 1, { duration: 200 });
+    const ai = Math.max(NAV_ITEMS.findIndex(i => i.path === pathname), 0);
+    const pos = tabPositions.current[ai];
+    if (pos !== undefined) {
+      indicatorX.value = withSpring(
+        tabPositions.current[ai] + tabWidths.current[ai] / 2 - 24,
+        SPRING_CONFIG
+      );
+    }
+    setActiveIndex(ai);
+  }, [pathname]);
+
+  const indicatorAnimStyle = useAnimatedStyle(() => ({
+    opacity: indicatorOpacity.value,
+    transform: [
+      { translateX: indicatorX.value },
+      { scale: indicatorScale.value },
+    ],
+  }));
 
   return (
-    <Animated.View entering={FadeInUp.duration(800).delay(500)} style={styles.container}>
-      <BlurView intensity={80} tint={isDark ? "dark" : "light"} style={[styles.pill, { backgroundColor: isDark ? 'rgba(20, 20, 20, 0.6)' : 'rgba(255, 255, 255, 0.4)' }]}>
+    <Animated.View entering={FadeInUp.duration(450).springify()} style={styles.container}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <BlurView
+          intensity={90}
+          tint={isDark ? 'dark' : 'extraLight'}
+          style={[
+            styles.pill,
+            {
+              flex: 1,
+              backgroundColor: isDark
+                ? 'rgba(12, 12, 16, 0.82)'
+                : 'rgba(255, 255, 255, 0.72)',
+              borderColor: isDark
+                ? 'rgba(255, 255, 255, 0.10)'
+                : 'rgba(0, 0, 0, 0.07)',
+            },
+          ]}
+        >
+        {/* ── Sliding ball indicator ── */}
+        <Animated.View
+          style={[styles.indicatorWrapper, indicatorAnimStyle]}
+          pointerEvents="none"
+        >
+          {/* Glow halo */}
+          <View style={styles.glow} />
+          {/* The ball */}
+          <View style={styles.ball}>
+            {/* Shine reflection */}
+            <View style={styles.shine} />
+          </View>
+        </Animated.View>
 
-        {/* The Fluid Sliding Indicator */}
-        <Animated.View style={[styles.fluidIndicator, animatedIndicatorStyle]} />
-
-        {NAV_ITEMS.map((item) => {
+        {/* ── Tabs ── */}
+        {NAV_ITEMS.map((item, index) => {
           const isActive = pathname === item.path;
           return (
             <Pressable
               key={item.id}
-              onPress={() => router.push(item.path as any)}
-              style={styles.navItem}
+              onPress={() => handlePress(index, item.path)}
+              onLayout={onTabLayout(index)}
+              style={({ pressed }) => [
+                styles.navItem,
+                pressed && styles.navItemPressed,
+              ]}
             >
-              {item.type === 'Feather' ? (
-                <Feather
-                  name={item.icon as any}
-                  size={24}
-                  color={isActive ? "#000" : (isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)')}
-                />
-              ) : (
-                <MaterialCommunityIcons
-                  name={item.icon as any}
-                  size={24}
-                  color={isActive ? "#000" : (isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)')}
-                />
-              )}
+              <Feather
+                name={item.icon as any}
+                size={21}
+                color={
+                  isActive
+                    ? '#111'
+                    : isDark
+                      ? 'rgba(255,255,255,0.36)'
+                      : 'rgba(0,0,0,0.32)'
+                }
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  {
+                    color: isActive
+                      ? '#111'
+                      : isDark
+                        ? 'rgba(255,255,255,0.36)'
+                        : 'rgba(0,0,0,0.32)',
+                    fontWeight: isActive ? '700' : '500',
+                    opacity: isActive ? 1 : 0.75,
+                  },
+                ]}
+              >
+                {item.label}
+              </Text>
             </Pressable>
           );
         })}
-      </BlurView>
+        </BlurView>
+
+        {/* ── Profile Bubble ── */}
+        <Pressable onPress={() => router.push('/profilo')} style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}>
+          <BlurView
+            intensity={90}
+            tint={isDark ? 'dark' : 'extraLight'}
+            style={[
+              styles.profileBubble,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(12, 12, 16, 0.82)'
+                  : 'rgba(255, 255, 255, 0.72)',
+                borderColor: pathname === '/profilo'
+                  ? '#FFCA28'
+                  : isDark
+                    ? 'rgba(255, 255, 255, 0.10)'
+                    : 'rgba(0, 0, 0, 0.07)',
+                borderWidth: pathname === '/profilo' ? 2 : 1,
+              },
+            ]}
+          >
+            {userData?.avatar ? (
+              <Image source={{ uri: userData.avatar }} style={styles.profileAvatar} contentFit="cover" transition={200} />
+            ) : (
+              <Feather name="user" size={24} color={isDark ? '#FFF' : '#000'} />
+            )}
+          </BlurView>
+        </Pressable>
+      </View>
     </Animated.View>
   );
 };
@@ -86,36 +221,91 @@ const styles = StyleSheet.create({
     bottom: spacing.safeArea,
     left: spacing.lg,
     right: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    zIndex: 9999,
+    elevation: 30,
   },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     borderRadius: rounded.full,
-    width: '100%',
-    height: 72,
+    height: 68,
     overflow: 'hidden',
-    backgroundColor: 'rgba(20, 20, 20, 0.6)',
+    borderWidth: 1,
   },
-  fluidIndicator: {
+  profileBubble: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+  },
+  profileAvatar: {
+    width: '100%',
+    height: '100%',
+  },
+
+  // ── Indicator ──
+  indicatorWrapper: {
     position: 'absolute',
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    top: 10,   // (68 - 48) / 2
+    left: 0,
+    zIndex: 0,
+  },
+  glow: {
+    position: 'absolute',
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: 'rgba(255, 202, 40, 0.18)',
+  },
+  ball: {
     width: 48,
     height: 48,
     borderRadius: 24,
     backgroundColor: '#FFCA28',
-    left: 24, // Matches the horizontal padding of the pill
-    zIndex: 0,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    overflow: 'hidden',
+    shadowColor: '#FFCA28',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.60,
+    shadowRadius: 12,
+    elevation: 10,
   },
+  shine: {
+    marginTop: 8,
+    width: 14,
+    height: 7,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255,255,255,0.6)',
+    transform: [{ rotate: '-20deg' }],
+  },
+
+  // ── Tabs ──
   navItem: {
-    width: 48,
+    flex: 1,
     height: 48,
-    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 1, // Stay above the fluid indicator
+    borderRadius: 24,
+    zIndex: 1,
+    gap: 2,
+  },
+  navItemPressed: {
+    opacity: 0.6,
+  },
+  tabLabel: {
+    fontSize: 9,
+    letterSpacing: 0.3,
+    fontFamily: 'Manrope_600SemiBold',
   },
 });

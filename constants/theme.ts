@@ -1,4 +1,10 @@
 /**
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+ */
+/**
  * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
  * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
  */

@@ -1,3 +1,9 @@
+/**
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+ */
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -8,9 +14,12 @@ export interface UserData {
   theme: 'DARK' | 'LIGHT';
   hasSeenOnboarding: boolean;
   age?: string;
+  gender?: string;
+  locationPreference?: string;
   bio?: string;
   userActivities: any[];
   userAgenda: any[];
+  bookings?: any[];
   settings: {
     language: string;
     showOnMap: boolean;
@@ -34,6 +43,8 @@ interface UserContextType {
   globalCategory: string;
   setGlobalCategory: (category: string) => void;
   completeOnboarding: (profileData: Partial<UserData>) => void;
+  isLoggedIn: boolean;
+  setIsLoggedIn: (v: boolean) => void;
 }
 
 const DEFAULT_USER: UserData = {
@@ -65,6 +76,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [globalSearch, setGlobalSearch] = useState('');
   const [globalCategory, setGlobalCategory] = useState('ALL');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
     loadUserData();
@@ -111,7 +123,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setGlobalSearch,
       globalCategory,
       setGlobalCategory,
-      completeOnboarding
+      completeOnboarding,
+      isLoggedIn,
+      setIsLoggedIn,
     }}>
       {children}
     </UserContext.Provider>

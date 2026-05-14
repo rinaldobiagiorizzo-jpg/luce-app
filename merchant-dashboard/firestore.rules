@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Funzioni di utilità per i permessi
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.role == 'super_admin';
+    }
+    
+    function isOwner(venueId) {
+      return isSignedIn() && (request.auth.token.venueId == venueId || isSuperAdmin());
+    }
+
+    // --- REGOLE COLLEZIONI ---
+
+    // Locali (Venues)
+    match /venues/{venueId} {
+      allow read: if true; // Chiunque può vedere i locali sulla mappa
+      allow create, update, delete: if isSuperAdmin(); // Solo l'admin crea locali
+      
+      // Sotto-collezioni: Eventi e Sconti
+      match /events/{eventId} {
+        allow read: if true;
+        allow write: if isOwner(venueId); // L'esercente gestisce i propri eventi
+      }
+      
+      match /discounts/{discountId} {
+        allow read: if true;
+        allow write: if isOwner(venueId); // L'esercente gestisce i propri sconti
+      }
+    }
+
+    // Utenti (Users)
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow write: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+    }
+
+    // Riscatti (Redemptions)
+    match /redemptions/{redemptionId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == resource.data.userId || 
+        request.auth.token.venueId == resource.data.venueId || 
+        isSuperAdmin()
+      );
+      allow create: if isSignedIn(); // Gli utenti possono riscattare sconti
+      allow update: if isSuperAdmin() || (isSignedIn() && request.auth.token.venueId == resource.data.venueId);
+    }
+    
+    // Analitiche
+    match /analytics/{venueId} {
+      allow read: if isOwner(venueId);
+      allow write: if isSuperAdmin();
+    }
+  }
+}

@@ -1,5 +1,12 @@
-import React, { useRef, useEffect, memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+/**
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+ */
+import { Asset } from 'expo-asset';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 export interface MapLibreComponentProps {
@@ -9,173 +16,151 @@ export interface MapLibreComponentProps {
     latitudeDelta: number;
     longitudeDelta: number;
   };
-  markers: { id: string; lat: number; lng: number; color: string; title: string; type?: string }[];
+  markers: { id: string; lat: number; lng: number; color: string; title: string; type?: string; popularity?: number }[];
   selectedMarkerId: string | null;
   onMarkerPress: (id: string) => void;
+  userLocation?: { latitude: number; longitude: number } | null;
+  mapMode?: '2D' | '3D';
+  locateMeTrigger?: number;
+  theme?: string;
+  photos?: { id: string; lat: number; lng: number; url: string; count?: number }[];
+  onPhotoPress?: (id: string) => void;
 }
 
-const MapLibreComponent = ({ initialRegion, markers, selectedMarkerId, onMarkerPress }: MapLibreComponentProps) => {
+const MapLibreComponent = ({
+  initialRegion, markers, selectedMarkerId, onMarkerPress,
+  userLocation, mapMode, locateMeTrigger, theme, photos, onPhotoPress
+}: MapLibreComponentProps) => {
   const webViewRef = useRef<WebView>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const mapLoadedRef = useRef(false);
+  const [mapUri, setMapUri] = useState<string | null>(null);
 
-  const htmlContent = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <script src="https://unpkg.com/maplibre-gl@5.21.1/dist/maplibre-gl.js"></script>
-  <link href="https://unpkg.com/maplibre-gl@5.21.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <style>
-    body { margin: 0; padding: 0; background: #000; }
-    #map { position: absolute; top: 0; bottom: 0; width: 100%; height: 100%; }
-    .marker {
-      cursor: pointer;
-      display: block;
-      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-    .marker:hover {
-      transform: scale(1.3);
-    }
-    .marker:active {
-      transform: scale(0.9);
-    }
-  </style>
-</head>
-<body>
-  <div id="map"></div>
-  <script>
-    const map = new maplibregl.Map({
-      container: 'map',
-      center: [${initialRegion.longitude}, ${initialRegion.latitude}],
-      zoom: 13,
-      pitch: 45,
-      antialias: true,
-      style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
-    });
-
-    map.addControl(new maplibregl.NavigationControl(), 'top-right');
-
-    const markersMap = new Map();
-    let isLoaded = false;
-    let pendingMarkers = null;
-
-    function updateMarkers(markersData) {
-      if (!isLoaded) {
-        pendingMarkers = markersData;
-        return;
-      }
-      const newIds = new Set(markersData.map(m => m.id));
-      for (const [id, markerObj] of markersMap.entries()) {
-        if (!newIds.has(id)) {
-          markerObj.remove();
-          markersMap.delete(id);
-        }
-      }
-
-      markersData.forEach(m => {
-        if (!markersMap.has(m.id)) {
-          const el = document.createElement('div');
-          el.className = 'marker';
-          el.style.backgroundColor = m.color;
-          el.style.width = '16px';
-          el.style.height = '16px';
-          el.style.borderRadius = '50%';
-          el.style.border = '2px solid white';
-          el.style.boxShadow = '0 0 15px ' + m.color + '80';
-          
-          const marker = new maplibregl.Marker({ element: el })
-            .setLngLat([m.lng, m.lat])
-            .addTo(map);
-          
-          el.addEventListener('click', () => {
-            if (window.ReactNativeWebView) {
-              window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'MARKER_PRESS', id: m.id }));
-            }
-          });
-          
-          markersMap.set(m.id, marker);
-        }
-      });
-    }
-
-    function flyToMarker(id) {
-      const marker = markersMap.get(id);
-      if (marker) {
-        const lngLat = marker.getLngLat();
-        map.flyTo({
-          center: [lngLat.lng, lngLat.lat - 0.002],
-          zoom: 16,
-          pitch: 50,
-          essential: true,
-          duration: 1500
-        });
-      }
-    }
-
-    window.addEventListener('message', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === 'UPDATE_MARKERS') {
-          updateMarkers(data.markers);
-        } else if (data.type === 'SELECT_MARKER') {
-          flyToMarker(data.id);
-        }
-      } catch (e) {
-        console.error("Error parsing message", e);
-      }
-    });
-
-    map.on('load', () => {
-       isLoaded = true;
-       if (window.ReactNativeWebView) {
-         window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'MAP_LOADED' }));
-       }
-       if (pendingMarkers) {
-         updateMarkers(pendingMarkers);
-       }
-    });
-  </script>
-</body>
-</html>
-  `;
-
+  // Resolve the map.html asset URI for native platforms
   useEffect(() => {
-    if (webViewRef.current) {
-      webViewRef.current.postMessage(JSON.stringify({ type: 'UPDATE_MARKERS', markers }));
+    if (Platform.OS !== 'web') {
+      (async () => {
+        try {
+          const asset = Asset.fromModule(require('../../public/map.html'));
+          await asset.downloadAsync();
+          if (asset.localUri) {
+            setMapUri(asset.localUri);
+          }
+        } catch {
+          // Fallback: try metro bundler on the same host
+          const Constants = require('expo-constants').default;
+          const debuggerHost = Constants.expoConfig?.hostUri || Constants.manifest?.debuggerHost || '';
+          const host = debuggerHost.split(':')[0] || 'localhost';
+          const port = debuggerHost.split(':')[1] || '8081';
+          setMapUri(`http://${host}:${port}/map.html`);
+        }
+      })();
     }
-  }, [markers]);
+  }, []);
 
-  useEffect(() => {
-    if (selectedMarkerId && webViewRef.current) {
-      webViewRef.current.postMessage(JSON.stringify({ type: 'SELECT_MARKER', id: selectedMarkerId }));
+  const sendToWebView = useCallback((msg: any) => {
+    if (Platform.OS === 'web') {
+      const iframe = document.querySelector('iframe');
+      if (iframe?.contentWindow) {
+        iframe.contentWindow.postMessage(JSON.stringify(msg), '*');
+      }
+    } else {
+      if (webViewRef.current) {
+        webViewRef.current.postMessage(JSON.stringify(msg));
+      }
     }
-  }, [selectedMarkerId]);
+  }, []);
 
-  const onMessage = (event: any) => {
+  const handleMessageData = useCallback((dataStr: string) => {
     try {
-      const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'MARKER_PRESS') {
-        onMarkerPress(data.id);
+      const data = JSON.parse(dataStr);
+      if (data.type === 'MARKER_CLICK') {
+        if (data.id && onMarkerPress) onMarkerPress(data.id);
+      } else if (data.type === 'PHOTO_CLICK') {
+        if (data.id && onPhotoPress) onPhotoPress(data.id);
       } else if (data.type === 'MAP_LOADED') {
-        webViewRef.current?.postMessage(JSON.stringify({ type: 'UPDATE_MARKERS', markers }));
+        mapLoadedRef.current = true;
+        setTimeout(() => sendToWebView({ type: 'UPDATE_MARKERS', markers }), 50);
+        setTimeout(() => { if (photos) sendToWebView({ type: 'UPDATE_PHOTOS', photos }) }, 100);
+        setTimeout(() => { if (userLocation) sendToWebView({ type: 'UPDATE_USER_LOCATION', location: userLocation }) }, 150);
+        setTimeout(() => { if (theme) sendToWebView({ type: 'SET_THEME', theme }) }, 200);
       }
-    } catch (e) {
-      console.warn("WebView message error:", e);
+    } catch (e) { }
+  }, [onMarkerPress, onPhotoPress, markers, photos, userLocation, theme, sendToWebView]);
+
+  const onMessage = useCallback((event: any) => {
+    if (event?.nativeEvent?.data) {
+      handleMessageData(event.nativeEvent.data);
     }
-  };
+  }, [handleMessageData]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      const handleWebMessage = (event: MessageEvent) => {
+        if (typeof event.data === 'string') {
+          handleMessageData(event.data);
+        }
+      };
+      window.addEventListener('message', handleWebMessage);
+      return () => window.removeEventListener('message', handleWebMessage);
+    }
+  }, [handleMessageData]);
+
+  useEffect(() => {
+    if (mapLoadedRef.current) sendToWebView({ type: 'UPDATE_MARKERS', markers });
+  }, [markers, sendToWebView]);
+
+  useEffect(() => {
+    if (mapLoadedRef.current && photos) sendToWebView({ type: 'UPDATE_PHOTOS', photos });
+  }, [photos, sendToWebView]);
+
+  useEffect(() => {
+    if (userLocation && mapLoadedRef.current) sendToWebView({ type: 'UPDATE_USER_LOCATION', location: userLocation });
+  }, [userLocation, sendToWebView]);
+
+  useEffect(() => {
+    if (mapMode) sendToWebView({ type: 'SET_3D_MODE', mode: mapMode });
+  }, [mapMode, sendToWebView]);
+
+  useEffect(() => {
+    if (locateMeTrigger && locateMeTrigger > 0) {
+      sendToWebView({ type: 'LOCATE_USER' });
+    }
+  }, [locateMeTrigger, sendToWebView]);
+
+  useEffect(() => {
+    if (mapLoadedRef.current && theme) {
+      sendToWebView({ type: 'SET_THEME', theme });
+    }
+  }, [theme, sendToWebView]);
 
   return (
     <View style={styles.container}>
-      <WebView
-        ref={webViewRef}
-        originWhitelist={['*']}
-        source={{ html: htmlContent }}
-        style={styles.webview}
-        onMessage={onMessage}
-        scrollEnabled={false}
-        domStorageEnabled={true}
-        javaScriptEnabled={true}
-      />
+      {Platform.OS === 'web' ? (
+        <iframe
+          id="map-iframe"
+          ref={iframeRef as any}
+          src="/map.html"
+          style={{ width: '100%', height: '100%', border: 'none' }}
+          allow="geolocation; device-orientation"
+        />
+      ) : mapUri ? (
+        <WebView
+          ref={webViewRef}
+          originWhitelist={['*']}
+          source={{ uri: mapUri }}
+          style={styles.webview}
+          onMessage={onMessage}
+          scrollEnabled={false}
+          domStorageEnabled={true}
+          javaScriptEnabled={true}
+          allowFileAccess={true}
+          mixedContentMode="always"
+          androidLayerType="hardware"
+        />
+      ) : (
+        <View style={styles.container} />
+      )}
     </View>
   );
 };
@@ -183,12 +168,6 @@ const MapLibreComponent = ({ initialRegion, markers, selectedMarkerId, onMarkerP
 export default memo(MapLibreComponent);
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f3f3f3',
-  },
-  webview: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
+  container: { flex: 1, backgroundColor: '#000' },
+  webview: { flex: 1, backgroundColor: 'transparent', opacity: 0.99 },
 });

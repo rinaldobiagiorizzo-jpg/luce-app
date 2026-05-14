@@ -1,263 +1,267 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+/**
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+ */
+import React, { useState, useMemo, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, Dimensions, Pressable, TextInput } from 'react-native';
-import Animated, { FadeInUp, useSharedValue, useAnimatedStyle, withTiming, Easing, interpolate, Extrapolation } from 'react-native-reanimated';
+import Animated, {
+  FadeInUp, useSharedValue, useAnimatedStyle,
+  withTiming, Easing, interpolate, Extrapolation,
+} from 'react-native-reanimated';
 import { PanGestureHandler } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { Video, ResizeMode } from 'expo-av';
+import { Image } from 'expo-image';
 import { TopBar } from '../src/components/TopBar';
 import { colors } from '../src/theme/colors';
 import { SHARED_ACTIVITIES } from '../src/data/sharedData';
 import { sortActivitiesByMatch } from '../src/utils/algorithm';
 import { useUser } from '../src/context/UserContext';
-import { Image } from 'expo-image';
 import { GlassView } from '../src/components/GlassView';
 
-const { height } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
+const SNAP_CLOSED = height - 150;
+const SNAP_HALF   = height * 0.48;
+const SNAP_FULL   = 60;
+const NF_W = (width - 48 - 10) / 2.4;
+const NF_H = NF_W * 1.5;
+const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
-const TABS = [
-  { id: 'CULTURE', label: 'Tutti' },
-  { id: 'MUSEI', label: 'Musei' },
-  { id: 'TEATRI', label: 'Teatri' },
-  { id: 'MOSTRE', label: 'Mostre' },
+const SPOTLIGHT = [
+  { id: 'sp1', title: 'MAXXI Museum', subtitle: 'Flaminio · Oggi aperto', color: '#FFCA28', mediaType: 'video' as const, uri: 'https://videos.pexels.com/video-files/3843443/3843443-hd_1280_720_25fps.mp4' },
+  { id: 'sp2', title: 'Teatro India', subtitle: 'Stasera 21:00', color: '#AB47BC', mediaType: 'image' as const, uri: 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?w=600&q=80' },
+  { id: 'sp3', title: 'Arte Contemporanea', subtitle: 'Ingresso libero', color: '#42A5F5', mediaType: 'video' as const, uri: 'https://videos.pexels.com/video-files/2795405/2795405-hd_1280_720_25fps.mp4' },
+  { id: 'sp4', title: 'Biblioteca Angelica', subtitle: 'Mostra Manoscritti', color: '#4CAF50', mediaType: 'image' as const, uri: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600&q=80' },
 ];
 
+const CATALOG_ROWS = [
+  { id: 'CULTURE',   label: 'Musei & Cultura',  icon: 'image'     },
+  { id: 'NIGHTLIFE', label: 'Vita Notturna',    icon: 'music'     },
+  { id: 'FOOD',      label: 'Mangia & Bevi',    icon: 'coffee'    },
+  { id: 'STUDY',     label: 'Studio & Sapere',  icon: 'book-open' },
+  { id: 'WELLNESS',  label: 'Benessere',        icon: 'activity'  },
+];
+
+function SpotCard({ item, onPress }: { item: typeof SPOTLIGHT[0]; onPress: () => void }) {
+  const [paused, setPaused] = useState(false);
+  return (
+    <Pressable style={s.spotCard} onPress={onPress} onLongPress={() => setPaused(p => !p)} activeOpacity={0.92}>
+      {item.mediaType === 'video'
+        ? <Video source={{ uri: item.uri }} style={StyleSheet.absoluteFill} resizeMode={ResizeMode.COVER} isLooping isMuted shouldPlay={!paused} />
+        : <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />}
+      <View style={s.spotOverlay} />
+      {item.mediaType === 'video' && <View style={s.livePill}><View style={s.liveDot} /><Text style={s.liveText}>VIDEO</Text></View>}
+      <View style={s.spotInfo}>
+        <View style={[s.colorDot, { backgroundColor: item.color }]} />
+        <Text style={s.spotTitle}>{item.title}</Text>
+        <Text style={s.spotSub}>{item.subtitle}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function NCard({ item, onPress }: { item: any; onPress: () => void }) {
+  return (
+    <Pressable style={s.nfCard} onPress={onPress} activeOpacity={0.88}>
+      <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <View style={[s.nfAccent, { backgroundColor: item.color }]} />
+      <View style={s.nfBottom}>
+        <Text style={s.nfTitle} numberOfLines={2}>{item.title}</Text>
+        <View style={s.nfMeta}>
+          <Feather name="users" size={10} color={colors.accentAmber} />
+          <Text style={s.nfPart}>{item.participants}</Text>
+          {item.discount && <><View style={s.nfDivider} /><Text style={s.nfOffer}>Offerta</Text></>}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function NetflixRow({ label, icon, items, onCardPress, isDark }: any) {
+  if (!items?.length) return null;
+  return (
+    <View style={s.rowWrap}>
+      <View style={s.rowHead}>
+        <Feather name={icon} size={14} color={colors.accentAmber} />
+        <Text style={[s.rowTitle, { color: isDark ? '#FFF' : '#111' }]}>{label}</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rowScroll}>
+        {items.slice(0, 10).map((item: any) => <NCard key={item.id} item={item} onPress={() => onCardPress(item.id)} />)}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function CulturaMap() {
-  const { 
-    userData, 
-    setIsHubOpen, 
-    selectedActivityId, 
-    setSelectedActivityId,
-    globalSearch,
-    setGlobalSearch,
-    globalCategory,
-    setGlobalCategory
-  } = useUser();
+  const { userData, setIsHubOpen, selectedActivityId, setSelectedActivityId } = useUser() as any;
   const router = useRouter();
-
-  useEffect(() => {
-    setGlobalCategory('CULTURE');
-  }, [setGlobalCategory]);
-
-  const PEEK_HEIGHT = 190;
-  const sheetY = useSharedValue(height - PEEK_HEIGHT);
-  const isSheetOpen = useSharedValue(0);
-
-  const toggleSheet = useCallback((open: boolean) => {
-    isSheetOpen.value = withTiming(open ? 1 : 0, { duration: 400, easing: Easing.bezier(0.25, 0.1, 0.25, 1) });
-    sheetY.value = withTiming(open ? 260 : height - PEEK_HEIGHT, { duration: 400, easing: Easing.bezier(0.25, 0.1, 0.25, 1) }); 
-    setIsHubOpen(open);
-  }, [PEEK_HEIGHT, height, isSheetOpen, setIsHubOpen, sheetY]);
-
-  useEffect(() => {
-    if (selectedActivityId) {
-      toggleSheet(true);
-    }
-  }, [selectedActivityId, toggleSheet]);
-
-  const filteredActivities = useMemo(() => {
-    const rawFiltered = SHARED_ACTIVITIES.filter(a => {
-      const isCulture = a.type === 'CULTURE';
-      const categoryMatch = globalCategory === 'CULTURE' || a.icon === (globalCategory === 'MUSEI' ? 'image' : globalCategory === 'TEATRI' ? 'film' : 'camera');
-      const searchMatch = !globalSearch || a.title.toLowerCase().includes(globalSearch.toLowerCase());
-      return isCulture && categoryMatch && searchMatch;
-    });
-    return sortActivitiesByMatch(rawFiltered, userData.interests);
-  }, [globalCategory, globalSearch, userData.interests]);
-
   const isDark = userData.theme === 'DARK';
 
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: sheetY.value }],
-    width: '100%',
-    left: 0,
-    borderTopLeftRadius: 40,
-    borderTopRightRadius: 40,
-    zIndex: 999,
+  const [search, setSearch] = useState('');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetY = useSharedValue(SNAP_CLOSED);
+  type SnapState = 'CLOSED' | 'HALF' | 'FULL';
+  const [snapState, setSnapState] = useState<SnapState>('CLOSED');
+
+  const snapTo = useCallback((state: SnapState) => {
+    const target = state === 'CLOSED' ? SNAP_CLOSED : state === 'HALF' ? SNAP_HALF : SNAP_FULL;
+    sheetY.value = withTiming(target, { duration: 360, easing: EASE });
+    setSnapState(state);
+    setSheetOpen(state !== 'CLOSED');
+    if (setIsHubOpen) setIsHubOpen(state !== 'CLOSED');
+  }, [sheetY]);
+
+  const handleTap = useCallback(() => {
+    if (snapState === 'CLOSED') snapTo('HALF');
+    else if (snapState === 'HALF') snapTo('FULL');
+    else snapTo('CLOSED');
+  }, [snapState, snapTo]);
+
+  const searchResults = useMemo(() => {
+    if (!search) return [];
+    return SHARED_ACTIVITIES.filter(a =>
+      a.title.toLowerCase().includes(search.toLowerCase()) ||
+      a.desc?.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [search]);
+
+  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: sheetY.value }] }));
+
+  const contentOpacity = useAnimatedStyle(() => ({
+    opacity: interpolate(sheetY.value, [SNAP_CLOSED, SNAP_CLOSED - 80], [0, 1], Extrapolation.CLAMP),
   }));
 
-  const blurStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(sheetY.value, [height - PEEK_HEIGHT, height - PEEK_HEIGHT - 50], [0, 1], Extrapolation.CLAMP);
-    return { opacity };
-  });
-
-  const handlePanelGesture = (event: any) => {
-    const { translationY } = event.nativeEvent;
-    if (translationY < -50) toggleSheet(true);
-    if (translationY > 50) toggleSheet(false);
+  const handlePan = (e: any) => {
+    const { translationY, velocityY } = e.nativeEvent;
+    if (translationY > 80 || velocityY > 500) {
+      snapState === 'FULL' ? snapTo('HALF') : snapTo('CLOSED');
+    } else if (translationY < -80 || velocityY < -500) {
+      snapState === 'CLOSED' ? snapTo('HALF') : snapTo('FULL');
+    }
   };
 
-  return (
-    <View style={styles.container} pointerEvents="box-none">
-      <View style={{ zIndex: 100 }}>
-        <TopBar title="CULTURA" />
-      </View>
+  const onCardPress = useCallback((id: string) => {
+    if (setSelectedActivityId) setSelectedActivityId(id);
+  }, [setSelectedActivityId]);
 
-      {/* Preview Banner */}
+  return (
+    <View style={s.root} pointerEvents="box-none">
+      <View style={{ zIndex: 100 }}><TopBar title="SCOPRI" /></View>
+
       {selectedActivityId && (() => {
-        const activity = SHARED_ACTIVITIES.find(a => a.id === selectedActivityId);
-        if (!activity) return null;
+        const act = SHARED_ACTIVITIES.find(a => a.id === selectedActivityId);
+        if (!act) return null;
         return (
-          <Animated.View entering={FadeInUp} style={styles.floatingPreviewContainer}>
-            <GlassView intensity={40} tint={isDark ? "dark" : "light"} style={styles.richPreview}>
-              <Pressable onPress={() => setSelectedActivityId(null)} style={styles.closePreviewRich}>
-                <Feather name="x" size={20} color={isDark ? "#FFF" : "#000"} />
+          <Animated.View entering={FadeInUp} style={s.preview}>
+            <View style={[s.previewCard, { backgroundColor: isDark ? '#1A1A1A' : '#FFF' }]}>
+              <Pressable onPress={() => setSelectedActivityId?.(null)} style={s.previewClose}>
+                <Feather name="x" size={16} color={isDark ? '#FFF' : '#000'} />
               </Pressable>
-              <Image source={{ uri: activity.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={styles.richPreviewImg} />
-              <View style={styles.richPreviewInfo}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                  <View style={[styles.previewDot, { backgroundColor: activity.color }]} />
-                  <Text style={[styles.richPreviewTitle, { color: isDark ? '#FFF' : '#000' }]} numberOfLines={1}>{activity.title}</Text>
-                </View>
-                <Text style={styles.richPreviewSub} numberOfLines={1}>{activity.subtitle}</Text>
-                <Text style={styles.richPreviewDesc} numberOfLines={2}>{activity.desc}</Text>
-                
-                <Pressable onPress={() => router.push(`/activity/${activity.id}` as any)} style={styles.richPreviewBtn}>
-                  <Text style={styles.richPreviewBtnText}>Più info</Text>
-                  <Feather name="arrow-right" size={16} color="#000" />
+              <Image source={{ uri: act.coverImg || '' }} style={s.previewImg} contentFit="cover" />
+              <View style={s.previewBody}>
+                <Text style={[s.previewTitle, { color: isDark ? '#FFF' : '#000' }]} numberOfLines={1}>{act.title}</Text>
+                <Text style={s.previewSub} numberOfLines={1}>{act.subtitle}</Text>
+                <Pressable onPress={() => router.push(`/activity/${act.id}` as any)} style={s.previewBtn}>
+                  <Text style={s.previewBtnText}>Più info</Text>
+                  <Feather name="arrow-right" size={13} color="#000" />
                 </Pressable>
               </View>
-            </GlassView>
+            </View>
           </Animated.View>
         );
       })()}
 
-      {/* Bottom Sheet */}
-      <PanGestureHandler onGestureEvent={handlePanelGesture}>
-        <Animated.View style={[styles.sheetContainer, sheetStyle]} pointerEvents="box-none">
-          <Pressable onPress={() => toggleSheet(isSheetOpen.value === 0)} style={styles.seamlessContainer}>
-            <GlassView intensity={100} tint={isDark ? "dark" : "light"} style={styles.premiumHandle}>
-              <Feather name={isSheetOpen.value > 0.5 ? "chevron-down" : "chevron-up"} size={22} color={isDark ? "#FFF" : "#000"} />
+      <PanGestureHandler onGestureEvent={handlePan}>
+        <Animated.View style={[s.sheet, sheetStyle]} pointerEvents="box-none">
+          {/* Handle inside sheet — moves with it */}
+          <Pressable onPress={handleTap} style={s.handleWrap}>
+            <GlassView intensity={90} tint={isDark ? 'dark' : 'light'} style={s.handle}>
+              <Feather name={snapState !== 'CLOSED' ? 'chevron-down' : 'chevron-up'} size={22} color={isDark ? '#FFF' : '#000'} />
             </GlassView>
           </Pressable>
+          <BlurView intensity={98} tint={isDark ? 'dark' : 'light'} style={s.blur} pointerEvents="auto">
+            <Animated.View style={[{ flex: 1 }, contentOpacity]}>
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} nestedScrollEnabled>
+                <View style={s.searchBar}>
+                  <Feather name="search" size={16} color="rgba(150,150,150,0.5)" />
+                  <TextInput placeholder="Cerca eventi, locali, esperienze..." placeholderTextColor="rgba(150,150,150,0.4)" style={[s.searchInput, { color: isDark ? '#FFF' : '#000' }]} value={search} onChangeText={setSearch} />
+                  {search.length > 0 && <Pressable onPress={() => setSearch('')}><Feather name="x-circle" size={15} color="rgba(150,150,150,0.5)" /></Pressable>}
+                </View>
 
-          <Animated.View style={[{ width: '100%', flex: 1 }, blurStyle]} pointerEvents="auto">
-            <BlurView intensity={98} tint={isDark ? "dark" : "light"} style={styles.sheetBlur}>
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetScrollContent}>
-
-                {/* Search & Tabs */}
-                <View style={[styles.sectionWrapper, { marginBottom: 16, paddingHorizontal: 20 }]}>
-                  <View style={styles.searchContainer}>
-                    <Feather name="search" size={18} color="rgba(150,150,150,0.5)" />
-                    <TextInput
-                      placeholder="Cerca musei, teatri, eventi..."
-                      placeholderTextColor="rgba(150,150,150,0.4)"
-                      style={[styles.searchInput, { color: isDark ? '#FFF' : '#000' }]}
-                      value={globalSearch}
-                      onChangeText={setGlobalSearch}
-                    />
+                {search.length === 0 ? (
+                  <>
+                    <View style={s.rowHead}>
+                      <Feather name="zap" size={14} color={colors.accentAmber} />
+                      <Text style={[s.rowTitle, { color: isDark ? '#FFF' : '#111' }]}>In Evidenza</Text>
+                    </View>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.spotScroll}>
+                      {SPOTLIGHT.map(item => <SpotCard key={item.id} item={item} onPress={() => onCardPress(item.id)} />)}
+                    </ScrollView>
+                    {CATALOG_ROWS.map(row => (
+                      <NetflixRow key={row.id} label={row.label} icon={row.icon} isDark={isDark}
+                        items={sortActivitiesByMatch(SHARED_ACTIVITIES.filter(a => a.type === row.id), userData.interests)}
+                        onCardPress={onCardPress} />
+                    ))}
+                  </>
+                ) : (
+                  <View>
+                    <Text style={[s.rowTitle, { color: isDark ? '#FFF' : '#111', paddingHorizontal: 20, marginBottom: 14 }]}>{searchResults.length} risultati</Text>
+                    <View style={s.searchGrid}>{searchResults.map(item => <NCard key={item.id} item={item} onPress={() => onCardPress(item.id)} />)}</View>
                   </View>
-                </View>
-
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabPillsRow}>
-                  {TABS.map((tab) => (
-                    <Pressable
-                      key={tab.id}
-                      onPress={() => setGlobalCategory(tab.id)}
-                      style={[styles.tabPill, globalCategory === tab.id && styles.tabPillActive, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }, globalCategory === tab.id && { backgroundColor: colors.accentAmber }]}
-                    >
-                      <Text style={[styles.tabPillText, globalCategory === tab.id && styles.tabPillTextActive]}>{tab.label}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-
-                {/* Cultural Highlights */}
-                <View style={styles.sectionHeader}>
-                  <Text style={[styles.sectionTitle, { color: isDark ? '#FFF' : '#000' }]}>Eventi Culturali</Text>
-                  <Text style={styles.seeAll}>Mappa Completa</Text>
-                </View>
-
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredScroll}>
-                  {filteredActivities.slice(0, 5).map((item, i) => (
-                    <Pressable key={item.id} onPress={() => setSelectedActivityId(item.id)}>
-                      <View style={styles.activityCard}>
-                        <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={styles.activityImage} />
-                        <View style={styles.cardOverlay} />
-                        <View style={styles.cardInfo}>
-                          <Text style={styles.cardTitle}>{item.title}</Text>
-                          <Text style={styles.cardSub}>{item.subtitle}</Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-
-                {/* Culture List */}
-                <View style={styles.sectionHeader}>
-                  <Text style={[styles.sectionTitle, { color: isDark ? '#FFF' : '#000' }]}>Luoghi di Cultura</Text>
-                </View>
-
-                <View style={styles.listContainer}>
-                  {filteredActivities.map((item, i) => (
-                    <Pressable key={item.id} onPress={() => setSelectedActivityId(item.id)}>
-                      <GlassView intensity={15} tint={isDark ? "dark" : "light"} style={styles.listItemHorizontal}>
-                        <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={styles.listItemImg} />
-                        <View style={{ flex: 1, paddingLeft: 12 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                            <View style={[styles.itemDot, { backgroundColor: item.color, marginRight: 6 }]} />
-                            <Text style={[styles.itemTitle, { color: isDark ? '#FFF' : '#000' }]} numberOfLines={1}>{item.title}</Text>
-                          </View>
-                          <Text style={styles.itemSub} numberOfLines={1}>{item.subtitle}</Text>
-                          <Text style={styles.itemSubDetail} numberOfLines={1}>{item.participants} partecipanti</Text>
-                        </View>
-                        <Feather name="chevron-right" size={18} color="rgba(150,150,150,0.5)" />
-                      </GlassView>
-                    </Pressable>
-                  ))}
-                </View>
-
+                )}
                 <View style={{ height: 150 }} />
               </ScrollView>
-            </BlurView>
-          </Animated.View>
+            </Animated.View>
+          </BlurView>
         </Animated.View>
       </PanGestureHandler>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'transparent' },
-  sectionWrapper: { marginBottom: 16 },
-  sheetContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, height: height, zIndex: 999 },
-  sheetBlur: { width: '100%', flex: 1, overflow: 'hidden', borderTopLeftRadius: 40, borderTopRightRadius: 40 },
-  seamlessContainer: { width: '100%', alignItems: 'center', zIndex: 10, marginBottom: -28 },
-  premiumHandle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, elevation: 8 },
-  sheetScrollContent: { paddingTop: 40, paddingBottom: 150 },
-  searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(150,150,150,0.08)', borderRadius: 16, paddingHorizontal: 16, height: 50 },
-  searchInput: { flex: 1, marginLeft: 12, fontFamily: 'Manrope_500Medium', fontSize: 15 },
-  tabPillsRow: { paddingHorizontal: 20, marginBottom: 24, gap: 10 },
-  tabPill: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20 },
-  tabPillActive: { backgroundColor: colors.accentAmber },
-  tabPillText: { fontFamily: 'Manrope_700Bold', fontSize: 12, color: 'rgba(150,150,150,0.5)' },
-  tabPillTextActive: { color: '#000' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginBottom: 16 },
-  sectionTitle: { fontFamily: 'Manrope_800ExtraBold', fontSize: 20 },
-  seeAll: { fontFamily: 'Manrope_600SemiBold', fontSize: 12, color: colors.accentAmber },
-  featuredScroll: { paddingHorizontal: 20, marginBottom: 24, gap: 16 },
-  activityCard: { width: 160, height: 220, borderRadius: 24, overflow: 'hidden', position: 'relative' },
-  activityImage: { width: '100%', height: '100%' },
-  cardOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.2)' },
-  cardInfo: { position: 'absolute', bottom: 16, left: 16 },
-  cardTitle: { color: '#FFF', fontFamily: 'Manrope_700Bold', fontSize: 16 },
-  cardSub: { color: 'rgba(255,255,255,0.7)', fontSize: 11 },
-  listContainer: { paddingHorizontal: 20, gap: 12 },
-  listItem: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20 },
-  itemDot: { width: 10, height: 10, borderRadius: 5, marginRight: 12 },
-  itemTitle: { fontFamily: 'Manrope_700Bold', fontSize: 15 },
-  itemSub: { fontSize: 12, color: 'rgba(150,150,150,0.6)', marginTop: 2 },
-  floatingPreviewContainer: { position: 'absolute', top: 110, left: 20, right: 20, alignItems: 'center', zIndex: 999 },
-  previewDot: { width: 8, height: 8, borderRadius: 4, marginRight: 10 },
-  listItemHorizontal: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 20 },
-  listItemImg: { width: 60, height: 60, borderRadius: 12 },
-  itemSubDetail: { fontSize: 11, color: colors.accentAmber, marginTop: 4, fontFamily: 'Manrope_600SemiBold' },
-  richPreview: { width: '100%', borderRadius: 24, padding: 16, flexDirection: 'row', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.2, shadowRadius: 20, elevation: 15 },
-  closePreviewRich: { position: 'absolute', top: 12, right: 12, zIndex: 10, padding: 4, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 12 },
-  richPreviewImg: { width: 90, height: 110, borderRadius: 16 },
-  richPreviewInfo: { flex: 1, paddingLeft: 16, justifyContent: 'center' },
-  richPreviewTitle: { fontFamily: 'Manrope_700Bold', fontSize: 18, flex: 1 },
-  richPreviewSub: { fontSize: 13, color: 'rgba(150,150,150,0.8)', marginBottom: 4 },
-  richPreviewDesc: { fontSize: 12, color: 'rgba(150,150,150,0.6)', marginBottom: 12 },
-  richPreviewBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.accentAmber, alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, gap: 8 },
-  richPreviewBtnText: { fontFamily: 'Manrope_700Bold', fontSize: 13, color: '#000' },
+const s = StyleSheet.create({
+  root:         { flex: 1 },
+  sheet:        { position: 'absolute', bottom: 0, left: 0, right: 0, height, zIndex: 10000 },
+  blur:         { flex: 1, borderTopLeftRadius: 40, borderTopRightRadius: 40, overflow: 'hidden' },
+  handleWrap:   { position: 'absolute', top: -28, alignSelf: 'center', zIndex: 1 },
+  handle:       { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', elevation: 8 },
+  scroll:       { paddingTop: 16, paddingBottom: 150 },
+  searchBar:    { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(150,150,150,0.09)', borderRadius: 18, paddingHorizontal: 16, height: 48, marginHorizontal: 20, marginBottom: 22, gap: 10 },
+  searchInput:  { flex: 1, fontFamily: 'Manrope_500Medium', fontSize: 14 },
+  rowHead:      { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, marginBottom: 12 },
+  rowTitle:     { fontFamily: 'Manrope_800ExtraBold', fontSize: 18, flex: 1 },
+  rowWrap:      { marginBottom: 28 },
+  rowScroll:    { paddingHorizontal: 20, gap: 10 },
+  spotScroll:   { paddingHorizontal: 20, gap: 14, marginBottom: 30 },
+  searchGrid:   { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 20, gap: 10 },
+  spotCard:     { width: 210, height: 300, borderRadius: 26, overflow: 'hidden' },
+  spotOverlay:  { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.28)' },
+  spotInfo:     { position: 'absolute', bottom: 16, left: 14, right: 14 },
+  spotTitle:    { color: '#FFF', fontFamily: 'Manrope_800ExtraBold', fontSize: 18, marginTop: 4 },
+  spotSub:      { color: 'rgba(255,255,255,0.72)', fontSize: 12, fontFamily: 'Manrope_500Medium', marginTop: 2 },
+  livePill:     { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(220,0,0,0.82)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  liveDot:      { width: 5, height: 5, borderRadius: 3, backgroundColor: '#FFF' },
+  liveText:     { color: '#FFF', fontSize: 9, fontFamily: 'Manrope_700Bold', letterSpacing: 1 },
+  colorDot:     { width: 8, height: 8, borderRadius: 4 },
+  nfCard:       { width: NF_W, height: NF_H, borderRadius: 18, overflow: 'hidden' },
+  nfAccent:     { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
+  nfBottom:     { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 10, backgroundColor: 'rgba(0,0,0,0.58)' },
+  nfTitle:      { color: '#FFF', fontFamily: 'Manrope_700Bold', fontSize: 13, lineHeight: 17 },
+  nfMeta:       { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  nfPart:       { color: colors.accentAmber, fontSize: 10, fontFamily: 'Manrope_600SemiBold' },
+  nfDivider:    { width: 3, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.4)' },
+  nfOffer:      { color: 'rgba(255,202,40,0.85)', fontSize: 10, fontFamily: 'Manrope_600SemiBold' },
+  preview:      { position: 'absolute', top: 110, left: 14, right: 14, zIndex: 998 },
+  previewCard:  { borderRadius: 24, padding: 14, flexDirection: 'row', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 20, elevation: 18 },
+  previewClose: { position: 'absolute', top: 10, right: 10, zIndex: 10, padding: 6, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 10 },
+  previewImg:   { width: 80, height: 96, borderRadius: 16 },
+  previewBody:  { flex: 1, paddingLeft: 14, justifyContent: 'center' },
+  previewTitle: { fontFamily: 'Manrope_700Bold', fontSize: 16 },
+  previewSub:   { fontSize: 12, color: 'rgba(150,150,150,0.8)', marginTop: 2, marginBottom: 10 },
+  previewBtn:   { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.accentAmber, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12 },
+  previewBtnText:{ fontFamily: 'Manrope_700Bold', fontSize: 12, color: '#000' },
 });

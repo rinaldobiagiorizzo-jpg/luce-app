@@ -1,519 +1,499 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, Pressable, Dimensions, Alert, Modal, Switch, TextInput } from 'react-native';
+/**
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+ */
 import { Feather } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import Animated, { FadeInDown, SlideInUp } from 'react-native-reanimated';
-import { colors } from '../src/theme/colors';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Alert, Dimensions, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useUser } from '../src/context/UserContext';
-import { GlassView } from '../src/components/GlassView';
-import { TopBar } from '../src/components/TopBar';
+import { colors } from '../src/theme/colors';
+
+// ── Streak Counter Component ──
+function StreakBanner({ isDark }: { isDark: boolean }) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    scale.value = withRepeat(withSequence(withTiming(1.06, { duration: 900 }), withTiming(1, { duration: 900 })), -1, true);
+  }, []);
+  const fireStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Animated.View entering={FadeInDown.delay(50).springify()}>
+      <LinearGradient colors={['rgba(255,111,0,0.18)', 'rgba(255,202,40,0.10)', 'transparent']} style={st.streakCard} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+        <View style={st.streakLeft}>
+          <Animated.Text style={[st.streakFire, fireStyle]}>🔥</Animated.Text>
+          <View>
+            <Text style={st.streakCount}>7 giorni</Text>
+            <Text style={st.streakLabel}>Serie attiva consecutiva</Text>
+          </View>
+        </View>
+        <View style={st.streakRight}>
+          {[1, 2, 3, 4, 5, 6, 7].map(d => (
+            <View key={d} style={[st.streakDot, { backgroundColor: d <= 7 ? '#FF6F00' : 'rgba(150,150,150,0.2)' }]} />
+          ))}
+        </View>
+      </LinearGradient>
+    </Animated.View>
+  );
+}
+
+// ── Profile Progress Bar ──
+function ProfileProgress({ userData, isDark }: { userData: any; isDark: boolean }) {
+  const steps = [
+    { label: 'Nome', done: !!userData.name },
+    { label: 'Avatar', done: !!userData.avatar },
+    { label: 'Bio', done: !!userData.bio },
+    { label: 'Interessi', done: (userData.interests?.length || 0) >= 3 },
+    { label: 'Età', done: !!userData.age },
+  ];
+  const pct = Math.round((steps.filter(s => s.done).length / steps.length) * 100);
+  const barW = useSharedValue(0);
+  useEffect(() => { barW.value = withTiming(pct / 100, { duration: 1200 }); }, [pct]);
+  const barStyle = useAnimatedStyle(() => ({ width: `${barW.value * 100}%` as any }));
+  return (
+    <Animated.View entering={FadeInDown.delay(100).springify()} style={[st.progressCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }]}>
+      <View style={st.progressHeader}>
+        <Text style={[st.progressTitle, { color: isDark ? '#FFF' : '#111' }]}>Profilo completato</Text>
+        <Text style={[st.progressPct, { color: pct === 100 ? '#4CAF50' : colors.accentAmber }]}>{pct}%</Text>
+      </View>
+      <View style={st.progressTrack}>
+        <Animated.View style={[st.progressBar, barStyle, { backgroundColor: pct === 100 ? '#4CAF50' : colors.accentAmber }]} />
+      </View>
+      <View style={st.progressSteps}>
+        {steps.map(s => (
+          <View key={s.label} style={st.progressStep}>
+            <Feather name={s.done ? 'check-circle' : 'circle'} size={13} color={s.done ? '#4CAF50' : 'rgba(150,150,150,0.4)'} />
+            <Text style={[st.progressStepLabel, { color: s.done ? (isDark ? '#FFF' : '#111') : 'rgba(150,150,150,0.5)' }]}>{s.label}</Text>
+          </View>
+        ))}
+      </View>
+    </Animated.View>
+  );
+}
+
 
 const { width, height } = Dimensions.get('window');
 
-export default function ProfiloScreen() {
-  const { userData, updateUserData } = useUser();
-  const isDark = userData.theme === 'DARK';
+const INTEREST_COLORS: Record<string, string> = {
+  'Musica': '#AB47BC', 'Cibo': '#FF5252', 'Cultura': '#42A5F5',
+  'Sport': '#4CAF50', 'Tech': '#00B0FF', 'Arte': '#FF7043',
+  'Natura': '#66BB6A', 'Cinema': '#FFA726', 'Viaggi': '#26C6DA',
+  'Studio': '#7E57C2', 'Nightlife': '#EC407A', 'Benessere': '#26A69A',
+};
 
+const RECENT_ACTIVITY = [
+  { icon: 'map-pin', label: 'Luce Caffè', sub: '20% sconto riscattato', time: '2h fa', color: '#FFCA28' },
+  { icon: 'music', label: 'Obsidian Room', sub: 'Aggiunto ai preferiti', time: 'Ieri', color: '#AB47BC' },
+  { icon: 'book-open', label: 'Biblioteca Angelica', sub: 'Prenotazione confermata', time: '3gg fa', color: '#42A5F5' },
+];
+
+const BADGES = [
+  { icon: 'star', label: 'Early Adopter', color: '#FFCA28' },
+  { icon: 'zap', label: 'Power User', color: '#AB47BC' },
+  { icon: 'map-pin', label: 'Esploratore', color: '#42A5F5' },
+];
+
+export default function ProfiloScreen() {
+  const { userData, updateUserData, setIsLoggedIn } = useUser();
+  const router = useRouter();
+  const isDark = userData.theme === 'DARK';
   const [activeModal, setActiveModal] = useState<string | null>(null);
+  const handleHaptic = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
   const STATS = [
-    { label: 'Attività', value: userData.userActivities.length + 12, icon: 'activity' },
-    { label: 'Interessi', value: userData.interests.length, icon: 'heart' },
+    { label: 'Attività', value: (userData.userActivities?.length || 0) + 12, icon: 'activity' },
+    { label: 'Interessi', value: userData.interests?.length || 0, icon: 'heart' },
     { label: 'Membro da', value: '3 mesi', icon: 'calendar' },
   ];
 
-  const handleLogout = () => {
-    Alert.alert(
-      "Uscita",
-      "Vuoi davvero uscire dall'account Luce?",
-      [
-        { text: "Annulla", style: "cancel" },
-        { text: "Esci", style: "destructive", onPress: () => Alert.alert("Disconnesso", "Sei uscito con successo.") }
-      ]
-    );
+  const renderModalContent = () => {
+    switch (activeModal) {
+      case 'Impostazioni Generali':
+        return (
+          <>
+            <View style={styles.toggleRow}>
+              <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000' }]}>Tema Scuro</Text>
+              <Switch value={isDark} onValueChange={() => updateUserData({ theme: isDark ? 'LIGHT' : 'DARK' })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
+            </View>
+            <View style={styles.toggleRow}>
+              <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000' }]}>Mostra sulla Mappa</Text>
+              <Switch value={userData.settings?.showOnMap ?? true} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, showOnMap: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
+            </View>
+            <View style={styles.toggleRow}>
+              <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000' }]}>Reset Applicazione</Text>
+            </View>
+            <Pressable
+              style={[styles.fullResetBtn, { borderColor: colors.accentAmber, backgroundColor: 'rgba(255,202,40,0.1)' }]}
+              onPress={async () => {
+                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                setActiveModal(null);
+                await updateUserData({ hasSeenOnboarding: false });
+                router.replace('/onboarding');
+              }}
+            >
+              <Feather name="refresh-cw" size={18} color={colors.accentAmber} />
+              <Text style={[styles.fullResetText, { color: colors.accentAmber }]}>[DEV ONLY] Riavvia Onboarding</Text>
+            </Pressable>
+            <Pressable
+              style={styles.fullResetBtn}
+              onPress={async () => {
+                const doReset = async () => {
+                  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                  setActiveModal(null);
+                  await AsyncStorage.clear();
+                  setIsLoggedIn(false);
+                  router.replace('/login');
+                };
+
+                if (Platform.OS === 'web') {
+                  if (window.confirm("Questa azione cancellerà tutti i dati e ti riporterà al login. Continuare?")) {
+                    await doReset();
+                  }
+                } else {
+                  Alert.alert(
+                    '⚠️ Reset Completo',
+                    'Questa azione cancellerà tutti i dati e ti riporterà al login. Continuare?',
+                    [
+                      { text: 'Annulla', style: 'cancel' },
+                      { text: 'Resetta Tutto', style: 'destructive', onPress: doReset }
+                    ]
+                  );
+                }
+              }}
+            >
+              <Feather name="trash-2" size={18} color="#FF5252" />
+              <Text style={styles.fullResetText}>Resetta tutta l'app</Text>
+            </Pressable>
+          </>
+        );
+      case 'Privacy e Sicurezza':
+        return (
+          <>
+            <View style={styles.toggleRow}>
+              <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000' }]}>Condividi Posizione</Text>
+              <Switch value={userData.settings?.locationSharing ?? false} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, locationSharing: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
+            </View>
+            <Pressable style={styles.modalBtn} onPress={() => Alert.alert('Email inviata', 'Controlla la tua casella di posta.')}>
+              <Text style={styles.modalBtnText}>Cambia Password</Text>
+            </Pressable>
+            <Pressable style={[styles.modalBtn, { backgroundColor: 'rgba(255,82,82,0.1)' }]} onPress={() => Alert.alert('Elimina Account', 'Funzione disabilitata per sicurezza.')}>
+              <Text style={[styles.modalBtnText, { color: '#FF5252' }]}>Elimina Account</Text>
+            </Pressable>
+          </>
+        );
+      case 'Notifiche':
+        return (
+          <>
+            {[
+              { label: 'Notifiche Push', key: 'pushNotifications', def: true },
+              { label: 'Avvisi eventi vicini', key: 'eventAlerts', def: true },
+              { label: 'Promozioni Locali', key: 'promoAlerts', def: false },
+            ].map(item => (
+              <View key={item.key} style={styles.toggleRow}>
+                <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000' }]}>{item.label}</Text>
+                <Switch value={(userData.settings as any)?.[item.key] ?? item.def} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, [item.key]: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
+              </View>
+            ))}
+          </>
+        );
+      case 'Assistenza':
+        return (
+          <>
+            <Pressable style={styles.modalBtn} onPress={() => Alert.alert('FAQ', 'Nessuna FAQ al momento.')}>
+              <Text style={styles.modalBtnText}>Domande Frequenti</Text>
+            </Pressable>
+            <Pressable style={styles.modalBtn} onPress={() => Alert.alert('Supporto', 'support@luce.app')}>
+              <Text style={styles.modalBtnText}>Contatta il Supporto</Text>
+            </Pressable>
+            <Text style={styles.versionText}>UniWay v1.0.0</Text>
+          </>
+        );
+      case 'Modifica Profilo':
+        return (
+          <>
+            <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000', marginBottom: 8 }]}>Nome Completo</Text>
+            <TextInput style={[styles.inputField, { color: isDark ? '#FFF' : '#000', backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)' }]} value={userData.name} onChangeText={(v) => updateUserData({ name: v })} />
+            <Pressable style={[styles.modalBtn, { marginTop: 20 }]} onPress={() => Alert.alert('Avatar', 'Upload foto non disponibile in questa versione.')}>
+              <Text style={styles.modalBtnText}>Cambia Foto Profilo</Text>
+            </Pressable>
+          </>
+        );
+      default: return null;
+    }
   };
 
-  const handleEditProfile = () => {
-    setActiveModal('Modifica Profilo');
-  };
+  const pageBg = isDark ? '#121212' : '#F2F2F4';
 
-  const renderSettingsModal = () => {
-    if (!activeModal) return null;
+  return (
+    <View style={[styles.container, { backgroundColor: pageBg }]}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-    const renderContent = () => {
-      switch (activeModal) {
-        case 'Impostazioni Generali':
-          return (
-            <>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Tema Scuro</Text>
-                <Switch 
-                  value={isDark} 
-                  onValueChange={() => updateUserData({ theme: isDark ? 'LIGHT' : 'DARK' })} 
-                  trackColor={{ false: "#767577", true: colors.accentAmber }}
-                />
-              </View>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Mostra sulla Mappa</Text>
-                <Switch 
-                  value={userData.settings?.showOnMap ?? true} 
-                  onValueChange={(val) => updateUserData({ settings: { ...userData.settings, showOnMap: val } })}
-                  trackColor={{ false: "#767577", true: colors.accentAmber }}
-                />
-              </View>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Lingua App (Italiano)</Text>
-              </View>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Reset Onboarding (Dev)</Text>
-                <Pressable 
-                  onPress={() => { 
-                    updateUserData({ hasSeenOnboarding: false }); 
-                    Alert.alert('Reset Completato', 'Fai un reload completo per vedere di nuovo il tutorial.'); 
-                  }}
-                  style={{ backgroundColor: colors.accentAmber, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 }}
-                >
-                  <Text style={{ fontWeight: 'bold' }}>Reset</Text>
-                </Pressable>
-              </View>
-            </>
-          );
-        case 'Privacy e Sicurezza':
-          return (
-            <>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Condividi Posizione Esatta</Text>
-                <Switch 
-                  value={userData.settings?.locationSharing ?? false} 
-                  onValueChange={(val) => updateUserData({ settings: { ...userData.settings, locationSharing: val } })}
-                  trackColor={{ false: "#767577", true: colors.accentAmber }}
-                />
-              </View>
-              <Pressable style={styles.settingButton} onPress={() => Alert.alert('Inviata', 'Email per reset password inviata.')}>
-                <Text style={styles.settingButtonText}>Cambia Password</Text>
-              </Pressable>
-              <Pressable style={[styles.settingButton, { backgroundColor: 'rgba(255,82,82,0.1)', borderBottomWidth: 0 }]} onPress={() => Alert.alert('Attenzione', 'Funzione disabilitata per sicurezza.')}>
-                <Text style={[styles.settingButtonText, { color: '#FF5252' }]}>Elimina Account</Text>
-              </Pressable>
-            </>
-          );
-        case 'Notifiche':
-          return (
-            <>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Notifiche Push</Text>
-                <Switch 
-                  value={userData.settings?.pushNotifications ?? true} 
-                  onValueChange={(val) => updateUserData({ settings: { ...userData.settings, pushNotifications: val } })}
-                  trackColor={{ false: "#767577", true: colors.accentAmber }}
-                />
-              </View>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Avvisi Eventi Vicini</Text>
-                <Switch 
-                  value={userData.settings?.eventAlerts ?? true} 
-                  onValueChange={(val) => updateUserData({ settings: { ...userData.settings, eventAlerts: val } })}
-                  trackColor={{ false: "#767577", true: colors.accentAmber }}
-                />
-              </View>
-              <View style={styles.settingToggleRow}>
-                <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000' }]}>Promozioni Locali</Text>
-                <Switch 
-                  value={userData.settings?.promoAlerts ?? false} 
-                  onValueChange={(val) => updateUserData({ settings: { ...userData.settings, promoAlerts: val } })}
-                  trackColor={{ false: "#767577", true: colors.accentAmber }}
-                />
-              </View>
-            </>
-          );
-        case 'Assistenza e Supporto':
-          return (
-            <>
-              <Pressable style={styles.settingButton} onPress={() => Alert.alert('FAQ', 'Nessuna FAQ disponibile al momento.')}>
-                <Text style={styles.settingButtonText}>Domande Frequenti (FAQ)</Text>
-              </Pressable>
-              <Pressable style={[styles.settingButton, { borderBottomWidth: 0 }]} onPress={() => Alert.alert('Supporto', 'Invia un\'email a support@luce.app')}>
-                <Text style={styles.settingButtonText}>Contatta il Supporto</Text>
-              </Pressable>
-              <View style={{ alignItems: 'center', marginTop: 20 }}>
-                <Text style={{ color: 'rgba(150,150,150,0.5)', fontFamily: 'Manrope_600SemiBold', fontSize: 12 }}>Luce App Versione 1.0.0</Text>
-              </View>
-            </>
-          );
-        case 'Modifica Profilo':
-          return (
-            <>
-              <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000', marginBottom: 10 }]}>Nome Completo</Text>
-              <TextInput 
-                style={[styles.inputField, { color: isDark ? '#FFF' : '#000', backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }]}
-                value={userData.name}
-                onChangeText={(val) => updateUserData({ name: val })}
-              />
-              <Text style={[styles.settingLabelText, { color: isDark ? '#FFF' : '#000', marginBottom: 10, marginTop: 20 }]}>Foto Profilo</Text>
-              <Pressable style={[styles.settingButton, { borderBottomWidth: 0 }]} onPress={() => Alert.alert('Avatar', 'Caricamento foto non supportato in web.')}>
-                <Text style={styles.settingButtonText}>Cambia Foto Profilo</Text>
-              </Pressable>
-            </>
-          );
-        default:
-          return null;
-      }
-    };
+        {/* ── HERO FULLSCREEN ── */}
+        <View style={styles.heroWrap}>
+          <Image source={{ uri: userData.avatar || 'https://i.pravatar.cc/150?img=11' }} style={styles.heroBg} contentFit="cover" />
+          <LinearGradient colors={['rgba(0,0,0,0.2)', 'transparent', 'rgba(0,0,0,0.6)']} locations={[0, 0.35, 1]} style={styles.heroGrad} />
+          {/* Bottom fade into page background */}
+          <LinearGradient colors={['transparent', pageBg]} style={styles.heroBottomFade} />
+          <View style={styles.heroTopBar}>
+            <Pressable onPress={() => setActiveModal('Modifica Profilo')} style={styles.heroIconBtn}>
+              <Feather name="edit-2" size={16} color="#fff" />
+            </Pressable>
+            <Pressable onPress={() => setActiveModal('Impostazioni Generali')} style={styles.heroIconBtn}>
+              <Feather name="more-horizontal" size={18} color="#fff" />
+            </Pressable>
+          </View>
+          <View style={styles.heroContent}>
+            <Text style={styles.heroName}>{userData.name}</Text>
+            <Text style={styles.heroSub}>{userData.age ? `${userData.age} anni · ` : ''}UniWay Member</Text>
+            {userData.bio ? <Text style={styles.heroBio}>"{userData.bio}"</Text> : null}
+            <View style={styles.heroBadges}>
+              {BADGES.map(b => (
+                <View key={b.label} style={styles.heroBadge}>
+                  <Feather name={b.icon as any} size={10} color="#fff" />
+                  <Text style={styles.heroBadgeText}>{b.label}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={styles.scrollHint}>
+              <Text style={styles.scrollHintText}>Scorri per vedere tutto</Text>
+              <Feather name="chevron-down" size={16} color="rgba(255,255,255,0.5)" />
+            </View>
+          </View>
+        </View>
 
-    return (
+        {/* ── STATS ── */}
+        <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.statsRow}>
+          {STATS.map((s) => (
+            <View key={s.label} style={[styles.statCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#fff' }]}>
+              <Feather name={s.icon as any} size={18} color={isDark ? '#FFCA28' : '#1A1A1A'} />
+              <Text style={[styles.statValue, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{s.value}</Text>
+              <Text style={[styles.statLabel, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)' }]}>{s.label}</Text>
+            </View>
+          ))}
+        </Animated.View>
+
+        <ProfileProgress userData={userData} isDark={isDark} />
+
+        {/* ── ATTIVITÀ RECENTI ── */}
+        <Animated.View entering={FadeInDown.delay(300).springify()}>
+          <Text style={[styles.sectionTitle, { color: isDark ? '#999' : '#888' }]}>Attività Recenti</Text>
+          <View style={[styles.card, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#fff' }]}>
+            {RECENT_ACTIVITY.map((item, i) => (
+              <View key={i} style={[styles.activityRow, i < RECENT_ACTIVITY.length - 1 && styles.activityRowBorder]}>
+                <View style={[styles.activityDot, { backgroundColor: item.color + '18' }]}>
+                  <Feather name={item.icon as any} size={15} color={item.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.activityLabel, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{item.label}</Text>
+                  <Text style={styles.activitySub}>{item.sub}</Text>
+                </View>
+                <Text style={styles.activityTime}>{item.time}</Text>
+              </View>
+            ))}
+          </View>
+        </Animated.View>
+
+        {/* ── LE MIE PRENOTAZIONI / EVENTI ── */}
+        {(userData.bookings && userData.bookings.length > 0) && (
+          <Animated.View entering={FadeInDown.delay(350).springify()}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#999' : '#888' }]}>Le mie Prenotazioni / Eventi</Text>
+            </View>
+            <View style={[styles.card, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#fff' }]}>
+              {(userData.bookings || []).map((item: any, i: number) => (
+                <View key={item.id} style={[styles.activityRow, i < (userData.bookings?.length || 0) - 1 && styles.activityRowBorder]}>
+                  <View style={[styles.activityDot, { backgroundColor: (item.color || colors.accentAmber) + '18' }]}>
+                    <Feather name="calendar" size={15} color={item.color || colors.accentAmber} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.activityLabel, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{item.title}</Text>
+                    <Text style={styles.activitySub}>{item.subtitle || 'Prenotazione confermata'}</Text>
+                  </View>
+                  <Text style={styles.activityTime}>{new Date(item.bookingDate).toLocaleDateString()}</Text>
+                </View>
+              ))}
+            </View>
+          </Animated.View>
+        )}
+
+        {/* ── INTERESSI ── */}
+        <Animated.View entering={FadeInDown.delay(400).springify()}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#999' : '#888' }]}>I tuoi Interessi</Text>
+            <Pressable onPress={() => setActiveModal('Modifica Profilo')}><Text style={styles.editLink}>Modifica</Text></Pressable>
+          </View>
+          <View style={styles.interestsGrid}>
+            {(userData.interests || []).map((interest) => {
+              const c = INTEREST_COLORS[interest] || colors.accentAmber;
+              return (
+                <View key={interest} style={[styles.interestPill, { backgroundColor: c + '15', borderColor: c + '40' }]}>
+                  <View style={[styles.interestDot, { backgroundColor: c }]} />
+                  <Text style={[styles.interestText, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{interest}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </Animated.View>
+
+        {/* ── IMPOSTAZIONI ── */}
+        <Animated.View entering={FadeInDown.delay(500).springify()}>
+          <Text style={[styles.sectionTitle, { color: isDark ? '#999' : '#888' }]}>Account</Text>
+          <View style={[styles.card, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#fff' }]}>
+            {[
+              { icon: 'edit-3', label: 'Modifica Profilo', modal: 'Modifica Profilo' },
+              { icon: 'settings', label: 'Impostazioni Generali', modal: 'Impostazioni Generali' },
+              { icon: 'shield', label: 'Privacy e Sicurezza', modal: 'Privacy e Sicurezza' },
+              { icon: 'bell', label: 'Notifiche', modal: 'Notifiche' },
+              { icon: 'help-circle', label: 'Assistenza e Supporto', modal: 'Assistenza' },
+            ].map((item, i, arr) => (
+              <Pressable key={item.modal} style={[styles.settingRow, i < arr.length - 1 && styles.settingRowBorder]} onPress={() => setActiveModal(item.modal)}>
+                <View style={[styles.settingIcon, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)' }]}>
+                  <Feather name={item.icon as any} size={16} color={isDark ? '#bbb' : '#666'} />
+                </View>
+                <Text style={[styles.settingLabel, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{item.label}</Text>
+                <Feather name="chevron-right" size={16} color="rgba(150,150,150,0.4)" />
+              </Pressable>
+            ))}
+          </View>
+        </Animated.View>
+
+        {/* ── AZIONI ── */}
+        <Animated.View entering={FadeInDown.delay(600).springify()} style={styles.actionsRow}>
+          <Pressable style={[styles.actionBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.04)', flex: 1 }]} onPress={() => updateUserData({ theme: isDark ? 'LIGHT' : 'DARK' })}>
+            <Feather name={isDark ? 'sun' : 'moon'} size={18} color={isDark ? '#FFF' : '#1A1A1A'} />
+            <Text style={[styles.actionText, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{isDark ? 'Chiaro' : 'Scuro'}</Text>
+          </Pressable>
+          <Pressable style={[styles.actionBtn, { backgroundColor: 'rgba(255,82,82,0.1)', flex: 1 }]} onPress={() => Alert.alert('Uscita', "Vuoi davvero uscire?", [{ text: 'Annulla', style: 'cancel' }, { text: 'Esci', style: 'destructive', onPress: async () => { await AsyncStorage.clear(); setIsLoggedIn(false); } }])}>
+            <Feather name="log-out" size={18} color="#FF5252" />
+            <Text style={[styles.actionText, { color: '#FF5252' }]}>Esci</Text>
+          </Pressable>
+        </Animated.View>
+
+        <View style={{ height: 130 }} />
+      </ScrollView>
+
+      {/* ── MODALE ── */}
       <Modal transparent visible={!!activeModal} animationType="slide">
         <View style={styles.modalOverlay}>
           <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setActiveModal(null)} />
-          <View style={[styles.modalContent, { backgroundColor: isDark ? '#1a1a1a' : '#F5F5F5' }]}>
+          <View style={[styles.modalContent, { backgroundColor: isDark ? '#1a1a1a' : '#FAFAFA' }]}>
+            <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#FFF' : '#000' }]}>{activeModal}</Text>
-              <Pressable onPress={() => setActiveModal(null)} style={styles.closeModalBtn}>
-                <Feather name="x" size={24} color={isDark ? '#FFF' : '#000'} />
+              <Text style={[styles.modalTitle, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{activeModal}</Text>
+              <Pressable onPress={() => setActiveModal(null)} style={styles.closeBtn}>
+                <Feather name="x" size={20} color={isDark ? '#FFF' : '#1A1A1A'} />
               </Pressable>
             </View>
-            <ScrollView contentContainerStyle={styles.modalScroll}>
-              {renderContent()}
+            <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+              {renderModalContent()}
             </ScrollView>
           </View>
         </View>
       </Modal>
-    );
-  };
-
-  return (
-    <BlurView intensity={isDark ? 80 : 50} tint={isDark ? "dark" : "light"} style={styles.container}>
-      <TopBar title="IL TUO PROFILO" />
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* ── HEADER ── */}
-        <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.header}>
-          <View style={styles.avatarContainer}>
-            <Image source={{ uri: userData.avatar || 'https://i.pravatar.cc/150?img=11' }} style={styles.avatar} />
-          </View>
-          <Text style={[styles.name, { color: isDark ? '#FFF' : '#000' }]}>{userData.name}</Text>
-          <Text style={[styles.subtitle, { color: isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.6)' }]}>
-            {userData.age ? `${userData.age} anni · ` : ''}Utente
-          </Text>
-          {userData.bio ? (
-            <Text style={[styles.bio, { color: isDark ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.8)' }]}>
-              "{userData.bio}"
-            </Text>
-          ) : null}
-        </Animated.View>
-
-        {/* ── STATS ── */}
-        <View style={styles.statsRow}>
-          {STATS.map((stat, i) => (
-            <Animated.View key={stat.label} entering={FadeInDown.delay(300 + i * 100).springify()}>
-              <GlassView intensity={40} tint={isDark ? "dark" : "light"} style={styles.statCard}>
-                <Feather name={stat.icon as any} size={20} color={colors.accentAmber} />
-                <Text style={[styles.statValue, { color: isDark ? '#FFF' : '#000' }]}>{stat.value}</Text>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-              </GlassView>
-            </Animated.View>
-          ))}
-        </View>
-
-        {/* ── INFO SECTION ── */}
-        <Animated.View entering={FadeInDown.delay(600)}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: isDark ? '#BDBDBD' : '#424242' }]}>Informazioni</Text>
-          </View>
-          <GlassView intensity={30} tint={isDark ? "dark" : "light"} style={styles.infoList}>
-
-            <View style={styles.infoItem}>
-              <Feather name="map-pin" size={20} color={isDark ? '#AAA' : '#666'} />
-              <View style={styles.infoText}>
-                <Text style={styles.infoLabel}>Città</Text>
-                <Text style={[styles.infoValue, { color: isDark ? '#FFF' : '#000' }]}>Roma, Italia</Text>
-              </View>
-            </View>
-          </GlassView>
-        </Animated.View>
-
-        {/* ── INTERESTS ── */}
-        <Animated.View entering={FadeInDown.delay(700)}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: isDark ? '#BDBDBD' : '#424242' }]}>I tuoi Interessi</Text>
-          </View>
-          <View style={styles.interestsGrid}>
-            {userData.interests.map((interest, i) => (
-              <GlassView key={interest} intensity={40} tint={isDark ? "dark" : "light"} style={styles.interestPill}>
-                <Text style={[styles.interestText, { color: isDark ? '#FFF' : '#000' }]}>{interest}</Text>
-              </GlassView>
-            ))}
-          </View>
-        </Animated.View>
-
-        {/* ── IMPOSTAZIONI ACCOUNT ── */}
-        <Animated.View entering={FadeInDown.delay(750)}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: isDark ? '#BDBDBD' : '#424242' }]}>Account e Impostazioni</Text>
-          </View>
-          <GlassView intensity={30} tint={isDark ? "dark" : "light"} style={styles.settingsList}>
-            {[
-              { icon: 'settings', label: 'Impostazioni Generali' },
-              { icon: 'shield', label: 'Privacy e Sicurezza' },
-              { icon: 'bell', label: 'Notifiche' },
-              { icon: 'help-circle', label: 'Assistenza e Supporto' }
-            ].map((item, index, arr) => (
-              <Pressable 
-                key={index} 
-                style={[styles.settingItem, index === arr.length - 1 && { borderBottomWidth: 0 }]}
-                onPress={() => setActiveModal(item.label)}
-              >
-                <View style={styles.settingLeft}>
-                  <Feather name={item.icon as any} size={20} color={isDark ? '#AAA' : '#666'} />
-                  <Text style={[styles.settingLabel, { color: isDark ? '#FFF' : '#000' }]}>{item.label}</Text>
-                </View>
-                <Feather name="chevron-right" size={20} color="rgba(150,150,150,0.4)" />
-              </Pressable>
-            ))}
-          </GlassView>
-        </Animated.View>
-
-        {/* ── ACTIONS ── */}
-        <View style={styles.actionsContainer}>
-          <Pressable style={styles.actionButton} onPress={handleEditProfile}>
-            <GlassView intensity={50} tint={isDark ? "dark" : "light"} style={styles.actionInner}>
-              <Feather name="edit-3" size={20} color={isDark ? '#FFF' : '#000'} />
-              <Text style={[styles.actionText, { color: isDark ? '#FFF' : '#000' }]}>Modifica Profilo</Text>
-            </GlassView>
-          </Pressable>
-          <Pressable style={styles.actionButton} onPress={() => updateUserData({ theme: isDark ? 'LIGHT' : 'DARK' })}>
-            <GlassView intensity={50} tint={isDark ? "dark" : "light"} style={styles.actionInner}>
-              <Feather name={isDark ? "sun" : "moon"} size={20} color={isDark ? '#FFF' : '#000'} />
-              <Text style={[styles.actionText, { color: isDark ? '#FFF' : '#000' }]}>Tema {isDark ? 'Chiaro' : 'Scuro'}</Text>
-            </GlassView>
-          </Pressable>
-          <Pressable style={styles.actionButton} onPress={handleLogout}>
-            <GlassView intensity={50} tint="dark" style={[styles.actionInner, { backgroundColor: 'rgba(255, 82, 82, 0.2)' }]}>
-              <Feather name="log-out" size={20} color="#FF5252" />
-              <Text style={[styles.actionText, { color: '#FF5252' }]}>Esci dall&apos;app</Text>
-            </GlassView>
-          </Pressable>
-        </View>
-
-        <View style={{ height: 120 }} />
-      </ScrollView>
-      {renderSettingsModal()}
-    </BlurView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
-  scrollContent: {
-    paddingTop: 120,
-    paddingHorizontal: 24,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 32,
-  },
-  avatarContainer: {
-    position: 'relative',
-    marginBottom: 16,
-  },
-  avatar: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 4,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  name: {
-    fontFamily: 'Manrope_800ExtraBold',
-    fontSize: 28,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontFamily: 'Manrope_500Medium',
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  bio: {
-    fontFamily: 'Manrope_400Regular',
-    fontSize: 15,
-    marginTop: 16,
-    paddingHorizontal: 32,
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 40,
-  },
-  statCard: {
-    width: (width - 48 - 32) / 3,
-    padding: 16,
-    borderRadius: 24,
-    alignItems: 'center',
-  },
-  statValue: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: 18,
-    marginTop: 8,
-  },
-  statLabel: {
-    fontFamily: 'Manrope_400Regular',
-    fontSize: 10,
-    color: 'rgba(150, 150, 150, 0.7)',
-    textTransform: 'uppercase',
-    marginTop: 2,
-  },
-  sectionHeader: {
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: 18,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  infoList: {
-    padding: 20,
-    borderRadius: 24,
-    gap: 20,
-    marginBottom: 32,
-  },
-  infoItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  infoText: {
-    marginLeft: 16,
-  },
-  infoLabel: {
-    fontFamily: 'Manrope_400Regular',
-    fontSize: 12,
-    color: 'rgba(150, 150, 150, 0.6)',
-  },
-  infoValue: {
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 16,
-    marginTop: 2,
-  },
-  interestsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 40,
-  },
-  interestPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  interestText: {
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 13,
-  },
-  actionsContainer: {
-    gap: 12,
-  },
-  actionButton: {
-    width: '100%',
-  },
-  actionInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 18,
-    borderRadius: 20,
-    gap: 12,
-  },
-  actionText: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: 16,
-  },
-  settingsList: {
-    borderRadius: 24,
-    marginBottom: 40,
-    overflow: 'hidden',
-  },
-  settingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(150,150,150,0.1)',
-  },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  settingLabel: {
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 16,
-    marginLeft: 16,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    height: height * 0.5,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -5 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 10,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  modalTitle: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: 20,
-  },
-  closeModalBtn: {
-    padding: 4,
-  },
-  modalScroll: {
-    paddingBottom: 40,
-  },
-  settingToggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderColor: 'rgba(150,150,150,0.2)',
-  },
-  settingLabelText: {
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 16,
-  },
-  settingButton: {
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderColor: 'rgba(150,150,150,0.2)',
-  },
-  settingButtonText: {
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 16,
-    color: colors.accentAmber,
-  },
-  inputField: {
-    borderRadius: 12,
-    padding: 16,
-    fontFamily: 'Manrope_500Medium',
-    fontSize: 16,
-  },
+  container: { flex: 1 },
+  scrollContent: { paddingBottom: 20 },
+
+  // Hero — full bleed, no border radius
+  heroWrap: { height: height * 0.68, position: 'relative' },
+  heroBg: { ...StyleSheet.absoluteFillObject },
+  heroGrad: { ...StyleSheet.absoluteFillObject },
+  heroBottomFade: { position: 'absolute', bottom: -120, left: 0, right: 0, height: 240 },
+  heroTopBar: { position: 'absolute', top: 54, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', zIndex: 10 },
+  heroIconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center' },
+  heroContent: { position: 'absolute', bottom: -120, left: 0, right: 0, alignItems: 'center', paddingHorizontal: 28 },
+  heroName: { fontFamily: 'Manrope_800ExtraBold', fontSize: 38, color: '#fff', textAlign: 'center', letterSpacing: -1, marginBottom: 6 },
+  heroSub: { fontFamily: 'Manrope_500Medium', fontSize: 14, color: 'rgba(255,255,255,0.7)', textAlign: 'center', marginBottom: 8 },
+  heroBio: { fontFamily: 'Manrope_400Regular', fontSize: 14, color: 'rgba(255,255,255,0.6)', textAlign: 'center', fontStyle: 'italic', marginBottom: 14, paddingHorizontal: 16 },
+  heroBadges: { flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 },
+  heroBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
+  heroBadgeText: { fontFamily: 'Manrope_600SemiBold', fontSize: 11, color: '#fff' },
+  scrollHint: { alignItems: 'center', gap: 4 },
+  scrollHintText: { fontFamily: 'Manrope_500Medium', fontSize: 12, color: 'rgba(255,255,255,0.5)' },
+
+  // Stats
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 16, marginBottom: 20, gap: 10, marginTop: 140 },
+  statCard: { flex: 1, backgroundColor: '#fff', padding: 16, borderRadius: 24, alignItems: 'center', gap: 6, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  statValue: { fontFamily: 'Manrope_800ExtraBold', fontSize: 20 },
+  statLabel: { fontFamily: 'Manrope_500Medium', fontSize: 10, color: 'rgba(0,0,0,0.4)', textTransform: 'uppercase', letterSpacing: 0.8 },
+
+  // Sections
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, marginHorizontal: 16 },
+  sectionTitle: { fontFamily: 'Manrope_700Bold', fontSize: 12, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 12, marginHorizontal: 16 },
+  editLink: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#1A1A1A' },
+  card: { borderRadius: 24, overflow: 'hidden', marginBottom: 24, marginHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+
+  // Activity
+  activityRow: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
+  activityRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(0,0,0,0.06)' },
+  activityDot: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  activityLabel: { fontFamily: 'Manrope_600SemiBold', fontSize: 14 },
+  activitySub: { fontSize: 11, color: 'rgba(0,0,0,0.4)', marginTop: 2, fontFamily: 'Manrope_400Regular' },
+  activityTime: { fontSize: 10, color: 'rgba(0,0,0,0.3)', fontFamily: 'Manrope_500Medium' },
+
+  // Interests
+  interestsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24, marginHorizontal: 16 },
+  interestPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 50, borderWidth: 1 },
+  interestDot: { width: 7, height: 7, borderRadius: 4 },
+  interestText: { fontFamily: 'Manrope_600SemiBold', fontSize: 13 },
+
+  // Settings
+  settingRow: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14 },
+  settingRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(0,0,0,0.06)' },
+  settingIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  settingLabel: { flex: 1, fontFamily: 'Manrope_600SemiBold', fontSize: 15 },
+
+  // Actions
+  actionsRow: { flexDirection: 'row', gap: 10, marginBottom: 16, marginHorizontal: 16 },
+  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, borderRadius: 20 },
+  actionText: { fontFamily: 'Manrope_700Bold', fontSize: 14 },
+
+  // Modal
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'flex-end' },
+  modalContent: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, maxHeight: '75%' },
+  modalHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(0,0,0,0.12)', alignSelf: 'center', marginBottom: 16 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  modalTitle: { fontFamily: 'Manrope_700Bold', fontSize: 18 },
+  closeBtn: { padding: 4 },
+  toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.08)' },
+  toggleLabel: { fontFamily: 'Manrope_600SemiBold', fontSize: 15 },
+  resetBtn: { backgroundColor: colors.accentAmber, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
+  fullResetBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,82,82,0.08)', borderWidth: 1, borderColor: 'rgba(255,82,82,0.2)', borderRadius: 16, padding: 16, marginTop: 8, marginBottom: 4 },
+  fullResetText: { color: '#FF5252', fontFamily: 'Manrope_700Bold', fontSize: 14 },
+  modalBtn: { paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.08)' },
+  modalBtnText: { fontFamily: 'Manrope_600SemiBold', fontSize: 15, color: '#1A1A1A' },
+  versionText: { textAlign: 'center', marginTop: 20, fontSize: 12, color: 'rgba(0,0,0,0.3)', fontFamily: 'Manrope_500Medium' },
+  inputField: { borderRadius: 14, padding: 14, fontFamily: 'Manrope_500Medium', fontSize: 15 },
+});
+
+// ── Styles for dopaminic components (alias `st`) ──
+const st = StyleSheet.create({
+  // Streak
+  streakCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 22, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: 'rgba(255,111,0,0.2)' },
+  streakLeft: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  streakFire: { fontSize: 36 },
+  streakCount: { fontFamily: 'Manrope_800ExtraBold', fontSize: 20, color: '#FF6F00' },
+  streakLabel: { fontFamily: 'Manrope_500Medium', fontSize: 11, color: 'rgba(150,150,150,0.7)', marginTop: 2 },
+  streakRight: { flexDirection: 'row', gap: 5, alignItems: 'center' },
+  streakDot: { width: 10, height: 10, borderRadius: 5 },
+  // Progress
+  progressCard: { borderRadius: 22, padding: 18, marginBottom: 16 },
+  progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  progressTitle: { fontFamily: 'Manrope_700Bold', fontSize: 15 },
+  progressPct: { fontFamily: 'Manrope_800ExtraBold', fontSize: 20 },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(150,150,150,0.15)', overflow: 'hidden', marginBottom: 12 },
+  progressBar: { height: '100%', borderRadius: 4 },
+  progressSteps: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  progressStep: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  progressStepLabel: { fontSize: 12, fontFamily: 'Manrope_500Medium' },
 });

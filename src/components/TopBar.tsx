@@ -1,3 +1,9 @@
+/**
+ * Copyright (c) 2026 Rinaldo Rizzo & Gabriele Cesare Guerra.
+ * All rights reserved.
+ * Unauthorized copying of this file, via any medium is strictly prohibited.
+ * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
+ */
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, Pressable, Dimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
@@ -10,6 +16,7 @@ import Animated, {
   Extrapolation
 } from 'react-native-reanimated';
 import QRCode from 'react-native-qrcode-svg';
+import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
@@ -27,6 +34,7 @@ interface TopBarProps {
 
 export const TopBar = ({ rightIcon = 'grid', onRightPress, showBadge = false }: TopBarProps) => {
   const { userData } = useUser();
+  const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [qrString, setQrString] = useState(`UNW-ID-${Date.now()}`);
   const [timeLeft, setTimeLeft] = useState(120); 
@@ -49,7 +57,7 @@ export const TopBar = ({ rightIcon = 'grid', onRightPress, showBadge = false }: 
     surname: '',
     id: 'LUCE-ID-892401',
     city: 'Roma, IT',
-    avatar: userData.avatar,
+    avatar: userData.avatar ?? undefined,
   };
 
   useEffect(() => {
@@ -146,9 +154,15 @@ export const TopBar = ({ rightIcon = 'grid', onRightPress, showBadge = false }: 
             </Pressable>
 
             {/* ID Header */}
-            <View style={[styles.idHeader, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)' }]}>
+            <Pressable 
+              style={[styles.idHeader, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)' }]}
+              onPress={() => {
+                setExpanded(false);
+                router.push('/share');
+              }}
+            >
               <Image 
-                source={{ uri: user.avatar }} 
+                source={{ uri: user.avatar ?? undefined }} 
                 style={styles.largeAvatar} 
                 contentFit="cover"
                 transition={200}
@@ -158,7 +172,7 @@ export const TopBar = ({ rightIcon = 'grid', onRightPress, showBadge = false }: 
                 <Text style={styles.idNumber}>{user.id}</Text>
                 <Text style={[styles.city, { color: isDark ? 'rgba(255,255,255,0.6)' : '#757575' }]}>{user.city}</Text>
               </View>
-            </View>
+            </Pressable>
 
             {/* QR Code Section */}
             <View style={styles.qrContainer}>
