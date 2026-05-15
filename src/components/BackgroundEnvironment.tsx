@@ -9,6 +9,7 @@ import { StyleSheet, View, Pressable, Text, Animated } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Feather } from '@expo/vector-icons';
 import * as Location from 'expo-location';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useUser } from '../context/UserContext';
 import MapComponent from './MapComponent';
 import { SHARED_ACTIVITIES } from '../data/sharedData';
@@ -26,7 +27,10 @@ const MOCK_PHOTOS = [
 export const BackgroundEnvironment = ({ children }: { children: React.ReactNode }) => {
   const { userData, selectedActivityId, setSelectedActivityId } = useUser();
   const pathname = usePathname();
+  const [permission, requestPermission] = useCameraPermissions();
+  const cameraRef = React.useRef<CameraView>(null);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
+  const [locationStories, setLocationStories] = useState<typeof MOCK_PHOTOS>([]);
   const [userLocation, setUserLocation] = useState<{ latitude: number, longitude: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locateMeTrigger, setLocateMeTrigger] = useState(0);
@@ -36,18 +40,25 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
   const glowAnim = React.useRef(new Animated.Value(0)).current;
   const flashAnim = React.useRef(new Animated.Value(0)).current;
 
-  const handleCapture = useCallback(() => {
+  const handleCapture = useCallback(async () => {
+    if (!cameraRef.current) return;
+    
+    // Anima il flash prima dello scatto effettivo
     Animated.sequence([
       Animated.timing(flashAnim, { toValue: 1, duration: 100, useNativeDriver: true }),
       Animated.timing(flashAnim, { toValue: 0, duration: 600, useNativeDriver: true })
-    ]).start(() => {
+    ]).start();
+
+    try {
+      const photo = await cameraRef.current.takePictureAsync({ base64: false });
+      
       const lat = userLocation?.latitude || 41.9028;
       const lng = userLocation?.longitude || 12.4964;
       const newStory = {
         id: 'story_' + Date.now(),
         lat: lat + (Math.random() * 0.002 - 0.001),
         lng: lng + (Math.random() * 0.002 - 0.001),
-        url: userData.avatar || 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=600',
+        url: photo?.uri || userData.avatar || 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=600',
         count: 1,
         username: userData.name || 'Io',
         locationName: 'La mia Posizione',
@@ -55,7 +66,10 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
       };
       setStories(prev => [...prev, newStory]);
       setTimeout(() => setIsCameraOpen(false), 300);
-    });
+    } catch (e) {
+      console.warn("Errore durante lo scatto:", e);
+      setIsCameraOpen(false);
+    }
   }, [flashAnim, userLocation, userData, setIsCameraOpen]);
 
   const toggle3D = useCallback(() => {
@@ -74,13 +88,20 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
 
   const fetchLocation = useCallback(async () => {
     setIsLocating(true);
-    // Simulazione geolocalizzazione istantanea per Expo Go
-    // Evita bug hardware e richieste di permessi bloccanti sul telefono
-    setTimeout(() => {
-      setUserLocation({ latitude: 41.8902, longitude: 12.4922 }); // Colosseo
+    try {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setIsLocating(false);
+        return;
+      }
+      let location = await Location.getCurrentPositionAsync({});
+      setUserLocation({ latitude: location.coords.latitude, longitude: location.coords.longitude });
       setLocateMeTrigger(prev => prev + 1);
+    } catch (error) {
+      console.warn("Location error:", error);
+    } finally {
       setIsLocating(false);
-    }, 600);
+    }
   }, []);
 
   useEffect(() => {
@@ -106,7 +127,7 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
       const parsedPopularity = parseInt(String(a.participants).replace(/[^0-9]/g, ''), 10);
       const popularity = isNaN(parsedPopularity) ? 5 : parsedPopularity;
       return {
-        id: a.id, lat: a.lat, lng: a.lng, color: a.color, title: a.title, type: a.type, popularity
+        id: a.id, lat: a.lat, lng: a.lng, color: a.color, title: a.title, type: a.type, popularity, coverImg: a.coverImg
       };
     });
   }, [pathname]);
@@ -133,7 +154,18 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
             locateMeTrigger={locateMeTrigger}
             mapMode={mapMode}
             photos={stories}
-            onPhotoPress={(id) => setSelectedPhotoId(id)}
+            onPhotoPress={(id) => {
+              const tapped = stories.find(p => p.id === id);
+              if (!tapped) return;
+              // Group photos by proximity (~150m radius)
+              const nearby = stories.filter(p => {
+                const dLat = (p.lat - tapped.lat) * 111000;
+                const dLng = (p.lng - tapped.lng) * 111000 * Math.cos(tapped.lat * Math.PI / 180);
+                return Math.sqrt(dLat * dLat + dLng * dLng) < 150;
+              });
+              setLocationStories(nearby.length > 0 ? nearby : [tapped]);
+              setSelectedPhotoId(id);
+            }}
           />
         </View>
       )}
@@ -167,28 +199,44 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
 
       <PhotoStoryModal 
         visible={!!selectedPhotoId} 
-        photos={stories} 
-        initialIndex={Math.max(0, stories.findIndex(p => p.id === selectedPhotoId))}
-        onClose={() => setSelectedPhotoId(null)} 
+        photos={locationStories.length > 0 ? locationStories : stories} 
+        initialIndex={Math.max(0, locationStories.findIndex(p => p.id === selectedPhotoId))}
+        onClose={() => { setSelectedPhotoId(null); setLocationStories([]); }} 
       />
 
       {/* Camera UI Overlay */}
       {isCameraOpen && (
         <Animated.View style={[StyleSheet.absoluteFillObject, { zIndex: 9999, backgroundColor: '#000' }]}>
-          <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFillObject} />
-          
-          <Pressable style={styles.closeCameraBtn} onPress={() => setIsCameraOpen(false)}>
-            <Feather name="x" size={24} color="#FFF" />
-          </Pressable>
+          {!permission ? (
+             <View style={StyleSheet.absoluteFillObject} />
+          ) : !permission.granted ? (
+             <View style={[StyleSheet.absoluteFillObject, { justifyContent: 'center', alignItems: 'center', padding: 40 }]}>
+                <Pressable style={[styles.closeCameraBtn, { top: 60, right: 30 }]} onPress={() => setIsCameraOpen(false)}>
+                  <Feather name="x" size={24} color="#FFF" />
+                </Pressable>
+                <Feather name="camera-off" size={48} color="rgba(255,255,255,0.3)" style={{ marginBottom: 20 }} />
+                <Text style={{ fontFamily: 'Manrope_600SemiBold', fontSize: 18, color: '#FFF', textAlign: 'center', marginBottom: 30 }}>
+                  Abbiamo bisogno del permesso per usare la fotocamera.
+                </Text>
+                <Pressable onPress={requestPermission} style={{ backgroundColor: '#FFCA28', paddingVertical: 15, paddingHorizontal: 30, borderRadius: 30 }}>
+                  <Text style={{ fontFamily: 'Manrope_800ExtraBold', color: '#000', fontSize: 16 }}>Concedi Permesso</Text>
+                </Pressable>
+             </View>
+          ) : (
+            <CameraView style={StyleSheet.absoluteFillObject} facing="back" ref={cameraRef}>
+              <Pressable style={styles.closeCameraBtn} onPress={() => setIsCameraOpen(false)}>
+                <Feather name="x" size={24} color="#FFF" />
+              </Pressable>
 
-          <View style={styles.cameraFrame}>
-            <Feather name="camera" size={60} color="rgba(255,255,255,0.2)" />
-            <Text style={styles.cameraHint}>Inquadra e scatta</Text>
-          </View>
+              <View style={styles.cameraFrame}>
+                {/* Visual guides for centering */}
+              </View>
 
-          <Pressable style={styles.captureBtn} onPress={handleCapture}>
-            <View style={styles.captureBtnInner} />
-          </Pressable>
+              <Pressable style={styles.captureBtn} onPress={handleCapture}>
+                <View style={styles.captureBtnInner} />
+              </Pressable>
+            </CameraView>
+          )}
 
           {/* Flash Animation */}
           <Animated.View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#FFF', opacity: flashAnim }]} pointerEvents="none" />

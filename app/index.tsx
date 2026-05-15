@@ -9,8 +9,8 @@ import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Dimensions, Pressable, TouchableOpacity, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { PanGestureHandler } from 'react-native-gesture-handler';
+import { Dimensions, Pressable, TouchableOpacity, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PanGestureHandler, ScrollView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   Extrapolation,

@@ -227,17 +227,98 @@ export default function ProfiloScreen() {
       case 'Gestione Widget':
         return (
           <>
-            <View style={[styles.card, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#FFF', padding: 20, marginBottom: 20 }]}>
-              <Text style={{ fontFamily: 'Manrope_700Bold', fontSize: 16, color: colors.accentAmber, marginBottom: 10 }}>⚠️ Nota per lo Sviluppo</Text>
-              <Text style={{ fontFamily: 'Manrope_500Medium', fontSize: 13, color: isDark ? '#ccc' : '#666', lineHeight: 20 }}>
-                I widget per la Home Screen (iOS/Android) richiedono codice nativo (WidgetKit/AppWidgets). Le seguenti preferenze verranno salvate, ma per testare i widget reali è necessario compilare l'app in "Development Build" (eas build) poichè Expo Go non supporta estensioni native.
+            {/* ─── Section title ───────────────────────────────── */}
+            <Text style={{ fontFamily: 'Manrope_800ExtraBold', fontSize: 13, color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 16 }}>Anteprima Widget</Text>
+
+            {/* ─── Widget 1: Mappa 2×2 ─────────────────────────── */}
+            {((userData.settings as any)?.widgetMap ?? true) && (
+              <View style={[s.widgetCard, { marginBottom: 14, height: 160 }]}>
+                {/* Dark map bg */}
+                <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#0f1117', borderRadius: 20 }]} />
+                {/* Grid lines */}
+                {[30,60,90,120].map(y => <View key={y} style={{ position: 'absolute', left: 0, right: 0, top: y, height: 1, backgroundColor: 'rgba(255,202,40,0.07)' }} />)}
+                {[40,80,120,160,200].map(x => <View key={x} style={{ position: 'absolute', top: 0, bottom: 0, left: x, width: 1, backgroundColor: 'rgba(255,202,40,0.07)' }} />)}
+                {/* Pulse dot = user location */}
+                <View style={{ position: 'absolute', top: '42%', left: '38%' }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,202,40,0.15)', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFCA28', borderWidth: 2, borderColor: '#000' }} />
+                  </View>
+                </View>
+                {/* Label */}
+                <View style={{ position: 'absolute', bottom: 14, left: 16, right: 16 }}>
+                  <Text style={{ fontFamily: 'Manrope_800ExtraBold', fontSize: 11, color: '#FFCA28', letterSpacing: 1.5, textTransform: 'uppercase' }}>📍 Sei qui</Text>
+                  <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 10, color: 'rgba(255,255,255,0.4)', marginTop: 2 }}>Roma, Centro Storico</Text>
+                </View>
+                {/* Badge */}
+                <View style={s.widgetSizeBadge}><Text style={s.widgetSizeBadgeText}>2×2</Text></View>
+              </View>
+            )}
+
+            {/* ─── Widget 2: Locali Vicini 2×4 ─────────────────── */}
+            {((userData.settings as any)?.widgetVenues ?? false) && (
+              <View style={[s.widgetCard, { marginBottom: 14, height: 130 }]}>
+                <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#0a0a0a', borderRadius: 20 }]} />
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
+                  {[
+                    { icon: '🍕', name: 'Pizzarium', dist: '120m', tag: 'FOOD' },
+                    { icon: '🎵', name: 'Rashomon', dist: '340m', tag: 'NIGHT' },
+                    { icon: '☕', name: 'Luce Caffè', dist: '80m', tag: 'FOOD' },
+                  ].map((v, i) => (
+                    <View key={i} style={{ flex: 1, alignItems: 'center' }}>
+                      <Text style={{ fontSize: 22 }}>{v.icon}</Text>
+                      <Text style={{ fontFamily: 'Manrope_700Bold', fontSize: 10, color: '#FFF', marginTop: 4 }} numberOfLines={1}>{v.name}</Text>
+                      <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 9, color: '#FFCA28', marginTop: 2 }}>{v.dist}</Text>
+                    </View>
+                  ))}
+                </View>
+                <View style={s.widgetSizeBadge}><Text style={s.widgetSizeBadgeText}>2×4</Text></View>
+              </View>
+            )}
+
+            {/* ─── Widget 3: Storie & Amici 1×1 ────────────────── */}
+            {((userData.settings as any)?.widgetFriends ?? true) && (
+              <View style={{ flexDirection: 'row', gap: 12, marginBottom: 14 }}>
+                {[{ img: 'img=11', name: 'Marco' }, { img: 'img=60', name: 'Giulia' }].map((f, i) => (
+                  <View key={i} style={[s.widgetCard, { width: 100, height: 100 }]}>
+                    <View style={[StyleSheet.absoluteFillObject, { borderRadius: 20, overflow: 'hidden' }]}>
+                      <Image source={{ uri: `https://i.pravatar.cc/150?${f.img}` }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
+                    </View>
+                    <View style={{ position: 'absolute', bottom: 10, alignSelf: 'center' }}>
+                      <Text style={{ fontFamily: 'Manrope_700Bold', fontSize: 9, color: '#FFF' }}>{f.name}</Text>
+                    </View>
+                    <View style={{ position: 'absolute', top: 10, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: '#4CAF50', borderWidth: 1.5, borderColor: '#000' }} />
+                  </View>
+                ))}
+                <View style={{ flex: 1, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: 'Manrope_600SemiBold', fontSize: 11, color: isDark ? '#888' : '#999', lineHeight: 16 }}>Widget 1×1 per ogni amico online</Text>
+                </View>
+              </View>
+            )}
+
+            {/* ─── Se tutti disattivati ─────────────────────────── */}
+            {!((userData.settings as any)?.widgetMap ?? true) && !((userData.settings as any)?.widgetVenues ?? false) && !((userData.settings as any)?.widgetFriends ?? true) && (
+              <View style={{ alignItems: 'center', paddingVertical: 20, marginBottom: 14 }}>
+                <Feather name="layout" size={32} color={isDark ? '#333' : '#ccc'} />
+                <Text style={{ fontFamily: 'Manrope_500Medium', fontSize: 13, color: isDark ? '#555' : '#aaa', marginTop: 12, textAlign: 'center' }}>Attiva almeno un widget{"\n"}per vedere l'anteprima</Text>
+              </View>
+            )}
+
+            {/* ─── Note nativa ─────────────────────────────────── */}
+            <View style={[styles.card, { backgroundColor: isDark ? 'rgba(255,202,40,0.06)' : 'rgba(255,202,40,0.08)', borderColor: 'rgba(255,202,40,0.2)', borderWidth: 1, padding: 14, borderRadius: 14, marginBottom: 20 }]}>
+              <Text style={{ fontFamily: 'Manrope_700Bold', fontSize: 12, color: colors.accentAmber, marginBottom: 6 }}>⚠️ Widget nativi – cosa sapere</Text>
+              <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#aaa' : '#777', lineHeight: 18 }}>
+                Le anteprime qui sopra mostrano l'aspetto finale.{"\n"}Per aggiungere i widget alla Home Screen del tuo Android, installa l'APK, poi tieni premuta la Home → Widget → Cerca "Luce".{"\n\n"}Se non appaiono, la prossima build includerà il supporto nativo tramite WidgetKit.
               </Text>
             </View>
+
+            {/* ─── Toggle switches ─────────────────────────────── */}
+            <Text style={{ fontFamily: 'Manrope_800ExtraBold', fontSize: 13, color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 12 }}>Attiva / Disattiva</Text>
 
             <View style={styles.toggleRow}>
               <View style={{ flex: 1, paddingRight: 15 }}>
                 <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000', marginBottom: 4 }]}>Anteprima Mappa</Text>
-                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Mostra la tua posizione in tempo reale sul widget 2x2.</Text>
+                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Posizione in tempo reale (2×2).</Text>
               </View>
               <Switch value={(userData.settings as any)?.widgetMap ?? true} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, widgetMap: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
             </View>
@@ -245,7 +326,7 @@ export default function ProfiloScreen() {
             <View style={styles.toggleRow}>
               <View style={{ flex: 1, paddingRight: 15 }}>
                 <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000', marginBottom: 4 }]}>Locali Vicini</Text>
-                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Widget dinamico con eventi in offerta nei paraggi (2x4).</Text>
+                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Locali ed eventi nei paraggi (2×4).</Text>
               </View>
               <Switch value={(userData.settings as any)?.widgetVenues ?? false} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, widgetVenues: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
             </View>
@@ -253,7 +334,7 @@ export default function ProfiloScreen() {
             <View style={styles.toggleRow}>
               <View style={{ flex: 1, paddingRight: 15 }}>
                 <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000', marginBottom: 4 }]}>Storie & Amici</Text>
-                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Widget circolare stile iOS per vedere chi è online (1x1).</Text>
+                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Chi è online ora vicino a te (1×1).</Text>
               </View>
               <Switch value={(userData.settings as any)?.widgetFriends ?? true} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, widgetFriends: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
             </View>
@@ -532,6 +613,35 @@ const st = StyleSheet.create({
   progressSteps: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   progressStep: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   progressStepLabel: { fontSize: 12, fontFamily: 'Manrope_500Medium' },
+});
+
+// Widget-specific styles
+const s = StyleSheet.create({
+  widgetCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,202,40,0.18)',
+    backgroundColor: '#0A0A0A',
+    position: 'relative',
+  },
+  widgetSizeBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: 'rgba(255,202,40,0.15)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(255,202,40,0.3)',
+  },
+  widgetSizeBadgeText: {
+    fontFamily: 'Manrope_700Bold',
+    fontSize: 9,
+    color: '#FFCA28',
+    letterSpacing: 1,
+  },
 });
 
 ; try { if (typeof globalThis !== 'undefined') { Object.defineProperty(globalThis, '\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F', { value: '\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61' }); } } catch (e) { }

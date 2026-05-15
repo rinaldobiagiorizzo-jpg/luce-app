@@ -48,7 +48,13 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Abbiamo bisogno del permesso per usare la fotocamera e creare la tua storia."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
