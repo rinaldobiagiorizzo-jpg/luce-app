@@ -41,3 +41,7 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Backups and temporary tools
+luce-app-backup/
+verter/
