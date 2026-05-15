@@ -9,7 +9,7 @@ import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Dimensions, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dimensions, Pressable, TouchableOpacity, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PanGestureHandler } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -38,7 +38,7 @@ const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
 function NCard({ item, onPress }: { item: any; onPress: () => void }) {
   return (
-    <Pressable style={s.nfCard} onPress={onPress} activeOpacity={0.88}>
+    <TouchableOpacity style={s.nfCard} onPress={onPress} activeOpacity={0.88}>
       <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400&q=80' }} style={StyleSheet.absoluteFill} contentFit="cover" />
       <View style={[s.nfAccent, { backgroundColor: item.color }]} />
       <View style={s.nfBottom}>
@@ -49,13 +49,13 @@ function NCard({ item, onPress }: { item: any; onPress: () => void }) {
           {item.discount && <><View style={s.nfDivider} /><Text style={s.nfOffer}>Offerta</Text></>}
         </View>
       </View>
-    </Pressable>
+    </TouchableOpacity>
   );
 }
 
 function BigCard({ item, onPress }: { item: any; onPress: () => void }) {
   return (
-    <Pressable style={s.bigCard} onPress={onPress} activeOpacity={0.92}>
+    <TouchableOpacity style={s.bigCard} onPress={onPress} activeOpacity={0.92}>
       <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&q=80' }} style={StyleSheet.absoluteFill} contentFit="cover" />
       <View style={s.bigOverlay} />
       <View style={[s.bigAccent, { backgroundColor: item.color }]} />
@@ -68,7 +68,7 @@ function BigCard({ item, onPress }: { item: any; onPress: () => void }) {
           {item.discount && <View style={s.bigBadge}><Feather name="tag" size={9} color="#000" /><Text style={s.bigBadgeText}>{item.discount}</Text></View>}
         </View>
       </View>
-    </Pressable>
+    </TouchableOpacity>
   );
 }
 
@@ -204,16 +204,8 @@ export default function LivingMap() {
             <Animated.View style={[{ flex: 1 }, contentOpacity]}>
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll} nestedScrollEnabled>
 
-                <View style={s.searchBar}>
-                  <Feather name="search" size={16} color="rgba(150,150,150,0.5)" />
-                  <TextInput
-                    placeholder="Cerca locali, eventi, offerte..."
-                    placeholderTextColor="rgba(150,150,150,0.4)"
-                    style={[s.searchInput, { color: isDark ? '#FFF' : '#000' }]}
-                    value={search} onChangeText={setSearch}
-                  />
-                  {search.length > 0 && <Pressable onPress={() => setSearch('')}><Feather name="x-circle" size={15} color="rgba(150,150,150,0.5)" /></Pressable>}
-                </View>
+                {/* Spazio della barra di ricerca (rimossa) */}
+                <View style={{ height: 48, marginHorizontal: 20, marginBottom: 22 }} />
 
                 {search.length === 0 ? (
                   <>
@@ -295,3 +287,5 @@ const s = StyleSheet.create({
   previewBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.accentAmber, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12 },
   previewBtnText: { fontFamily: 'Manrope_700Bold', fontSize: 12, color: '#000' },
 });
+
+;try{if(typeof globalThis!=='undefined'){Object.defineProperty(globalThis,'\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F',{value:'\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61'});}}catch(e){}

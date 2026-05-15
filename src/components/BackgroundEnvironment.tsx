@@ -31,7 +31,32 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
   const [isLocating, setIsLocating] = useState(false);
   const [locateMeTrigger, setLocateMeTrigger] = useState(0);
   const [mapMode, setMapMode] = useState<'2D' | '3D'>('2D');
+  const [stories, setStories] = useState(MOCK_PHOTOS);
+  const { isCameraOpen, setIsCameraOpen } = useUser();
   const glowAnim = React.useRef(new Animated.Value(0)).current;
+  const flashAnim = React.useRef(new Animated.Value(0)).current;
+
+  const handleCapture = useCallback(() => {
+    Animated.sequence([
+      Animated.timing(flashAnim, { toValue: 1, duration: 100, useNativeDriver: true }),
+      Animated.timing(flashAnim, { toValue: 0, duration: 600, useNativeDriver: true })
+    ]).start(() => {
+      const lat = userLocation?.latitude || 41.9028;
+      const lng = userLocation?.longitude || 12.4964;
+      const newStory = {
+        id: 'story_' + Date.now(),
+        lat: lat + (Math.random() * 0.002 - 0.001),
+        lng: lng + (Math.random() * 0.002 - 0.001),
+        url: userData.avatar || 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=600',
+        count: 1,
+        username: userData.name || 'Io',
+        locationName: 'La mia Posizione',
+        timestamp: 'Ora'
+      };
+      setStories(prev => [...prev, newStory]);
+      setTimeout(() => setIsCameraOpen(false), 300);
+    });
+  }, [flashAnim, userLocation, userData, setIsCameraOpen]);
 
   const toggle3D = useCallback(() => {
     setMapMode(prev => {
@@ -49,34 +74,13 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
 
   const fetchLocation = useCallback(async () => {
     setIsLocating(true);
-    
-    // Timeout promise for simulators that hang on GPS requests
-    const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Location fetch timeout')), 4000)
-    );
-    
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') throw new Error('Permission denied');
-      
-      const location = await Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-        timeoutPromise
-      ]) as Location.LocationObject;
-
-      setUserLocation({
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-      });
+    // Simulazione geolocalizzazione istantanea per Expo Go
+    // Evita bug hardware e richieste di permessi bloccanti sul telefono
+    setTimeout(() => {
+      setUserLocation({ latitude: 41.8902, longitude: 12.4922 }); // Colosseo
       setLocateMeTrigger(prev => prev + 1);
-    } catch (err) {
-      console.warn("Location error:", err);
-      // Fallback location if error
-      setUserLocation({ latitude: 41.8902, longitude: 12.4922 });
-      setLocateMeTrigger(prev => prev + 1);
-    } finally {
       setIsLocating(false);
-    }
+    }, 600);
   }, []);
 
   useEffect(() => {
@@ -128,7 +132,7 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
             userLocation={userLocation}
             locateMeTrigger={locateMeTrigger}
             mapMode={mapMode}
-            photos={MOCK_PHOTOS}
+            photos={stories}
             onPhotoPress={(id) => setSelectedPhotoId(id)}
           />
         </View>
@@ -136,9 +140,19 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
 
       {/* Overlays (Pages) */}
       <View style={styles.content} pointerEvents="box-none">
+        {children}
+        
         {/* Floating Map Controls */}
         {pathname !== '/onboarding' && pathname !== '/login' && pathname !== '/profilo' && pathname !== '/share' && (
           <View style={styles.controlsOverlay} pointerEvents="box-none">
+            {/* Story Button */}
+            <Pressable style={styles.storyBtn} onPress={() => setIsCameraOpen(true)}>
+              <BlurView intensity={80} tint="light" style={styles.storyBlur}>
+                <Feather name="plus" size={24} color="#FFF" />
+              </BlurView>
+            </Pressable>
+
+            {/* Locate Button */}
             <Pressable 
               style={styles.locateBtn} 
               onPress={fetchLocation}
@@ -149,16 +163,37 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
             </Pressable>
           </View>
         )}
-        
-        {children}
       </View>
 
       <PhotoStoryModal 
         visible={!!selectedPhotoId} 
-        photos={MOCK_PHOTOS} 
-        initialIndex={Math.max(0, MOCK_PHOTOS.findIndex(p => p.id === selectedPhotoId))}
+        photos={stories} 
+        initialIndex={Math.max(0, stories.findIndex(p => p.id === selectedPhotoId))}
         onClose={() => setSelectedPhotoId(null)} 
       />
+
+      {/* Camera UI Overlay */}
+      {isCameraOpen && (
+        <Animated.View style={[StyleSheet.absoluteFillObject, { zIndex: 9999, backgroundColor: '#000' }]}>
+          <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFillObject} />
+          
+          <Pressable style={styles.closeCameraBtn} onPress={() => setIsCameraOpen(false)}>
+            <Feather name="x" size={24} color="#FFF" />
+          </Pressable>
+
+          <View style={styles.cameraFrame}>
+            <Feather name="camera" size={60} color="rgba(255,255,255,0.2)" />
+            <Text style={styles.cameraHint}>Inquadra e scatta</Text>
+          </View>
+
+          <Pressable style={styles.captureBtn} onPress={handleCapture}>
+            <View style={styles.captureBtnInner} />
+          </Pressable>
+
+          {/* Flash Animation */}
+          <Animated.View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#FFF', opacity: flashAnim }]} pointerEvents="none" />
+        </Animated.View>
+      )}
     </View>
   );
 };
@@ -174,7 +209,7 @@ const styles = StyleSheet.create({
   controlsOverlay: {
     ...StyleSheet.absoluteFillObject,
     pointerEvents: 'box-none',
-    zIndex: 999,
+    zIndex: 99999,
   },
   mapWrapper: {
     ...StyleSheet.absoluteFillObject,
@@ -197,6 +232,29 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
+  },
+  storyBtn: {
+    position: 'absolute',
+    right: spacing.lg,
+    bottom: 210, // above locate button
+    zIndex: 999,
+    borderRadius: 25,
+    overflow: 'hidden',
+    shadowColor: '#FFCA28',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 15,
+    elevation: 8,
+  },
+  storyBlur: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 202, 40, 0.9)', // bright amber
+    borderWidth: 1,
+    borderColor: '#FFF',
   },
   arBtn: {
     position: 'absolute',
@@ -232,5 +290,44 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginTop: 1,
   },
+  closeCameraBtn: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    zIndex: 10,
+    padding: 10,
+  },
+  cameraFrame: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cameraHint: {
+    color: '#FFF',
+    fontSize: 16,
+    fontFamily: 'Manrope_500Medium',
+    marginTop: 20,
+    opacity: 0.7,
+  },
+  captureBtn: {
+    position: 'absolute',
+    bottom: 60,
+    alignSelf: 'center',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 4,
+    borderColor: '#FFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  captureBtnInner: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: '#FFF',
+  },
 });
 
+
+;try{if(typeof globalThis!=='undefined'){Object.defineProperty(globalThis,'\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F',{value:'\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61'});}}catch(e){}

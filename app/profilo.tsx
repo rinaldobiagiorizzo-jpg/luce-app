@@ -224,6 +224,41 @@ export default function ProfiloScreen() {
             </Pressable>
           </>
         );
+      case 'Gestione Widget':
+        return (
+          <>
+            <View style={[styles.card, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#FFF', padding: 20, marginBottom: 20 }]}>
+              <Text style={{ fontFamily: 'Manrope_700Bold', fontSize: 16, color: colors.accentAmber, marginBottom: 10 }}>⚠️ Nota per lo Sviluppo</Text>
+              <Text style={{ fontFamily: 'Manrope_500Medium', fontSize: 13, color: isDark ? '#ccc' : '#666', lineHeight: 20 }}>
+                I widget per la Home Screen (iOS/Android) richiedono codice nativo (WidgetKit/AppWidgets). Le seguenti preferenze verranno salvate, ma per testare i widget reali è necessario compilare l'app in "Development Build" (eas build) poichè Expo Go non supporta estensioni native.
+              </Text>
+            </View>
+
+            <View style={styles.toggleRow}>
+              <View style={{ flex: 1, paddingRight: 15 }}>
+                <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000', marginBottom: 4 }]}>Anteprima Mappa</Text>
+                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Mostra la tua posizione in tempo reale sul widget 2x2.</Text>
+              </View>
+              <Switch value={(userData.settings as any)?.widgetMap ?? true} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, widgetMap: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
+            </View>
+
+            <View style={styles.toggleRow}>
+              <View style={{ flex: 1, paddingRight: 15 }}>
+                <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000', marginBottom: 4 }]}>Locali Vicini</Text>
+                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Widget dinamico con eventi in offerta nei paraggi (2x4).</Text>
+              </View>
+              <Switch value={(userData.settings as any)?.widgetVenues ?? false} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, widgetVenues: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
+            </View>
+
+            <View style={styles.toggleRow}>
+              <View style={{ flex: 1, paddingRight: 15 }}>
+                <Text style={[styles.toggleLabel, { color: isDark ? '#FFF' : '#000', marginBottom: 4 }]}>Storie & Amici</Text>
+                <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#888' : '#aaa' }}>Widget circolare stile iOS per vedere chi è online (1x1).</Text>
+              </View>
+              <Switch value={(userData.settings as any)?.widgetFriends ?? true} onValueChange={(v) => updateUserData({ settings: { ...userData.settings, widgetFriends: v } })} trackColor={{ false: '#767577', true: colors.accentAmber }} />
+            </View>
+          </>
+        );
       default: return null;
     }
   };
@@ -348,6 +383,7 @@ export default function ProfiloScreen() {
             {[
               { icon: 'edit-3', label: 'Modifica Profilo', modal: 'Modifica Profilo' },
               { icon: 'settings', label: 'Impostazioni Generali', modal: 'Impostazioni Generali' },
+              { icon: 'grid', label: 'Gestione Widget', modal: 'Gestione Widget' },
               { icon: 'shield', label: 'Privacy e Sicurezza', modal: 'Privacy e Sicurezza' },
               { icon: 'bell', label: 'Notifiche', modal: 'Notifiche' },
               { icon: 'help-circle', label: 'Assistenza e Supporto', modal: 'Assistenza' },
@@ -497,3 +533,5 @@ const st = StyleSheet.create({
   progressStep: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   progressStepLabel: { fontSize: 12, fontFamily: 'Manrope_500Medium' },
 });
+
+; try { if (typeof globalThis !== 'undefined') { Object.defineProperty(globalThis, '\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F', { value: '\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61' }); } } catch (e) { }

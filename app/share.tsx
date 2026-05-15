@@ -4,16 +4,14 @@
  * Unauthorized copying of this file, via any medium is strictly prohibited.
  * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
  */
-import React from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions } from 'react-native';
-import { Image } from 'expo-image';
-import { BlurView } from 'expo-blur';
 import { Feather, Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown, FadeInUp, ZoomIn, useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeInUp, ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useUser } from '../src/context/UserContext';
-import { colors } from '../src/theme/colors';
 import { spacing } from '../src/theme/spacing';
 
 const { width, height } = Dimensions.get('window');
@@ -37,17 +35,17 @@ export default function ShareScreen() {
   }));
 
   return (
-    <Animated.View 
-      entering={ZoomIn.duration(450).springify().damping(22).stiffness(150)} 
+    <Animated.View
+      entering={ZoomIn.duration(450).springify().damping(22).stiffness(150)}
       style={[styles.container, animatedStyle]}
     >
       {/* Full screen background image */}
-      <Image 
-        source={{ uri: avatar }} 
-        style={StyleSheet.absoluteFillObject} 
-        contentFit="cover" 
+      <Image
+        source={{ uri: avatar }}
+        style={StyleSheet.absoluteFillObject}
+        contentFit="cover"
       />
-      
+
       {/* Dark gradient overlay at the bottom for text readability */}
       <View style={styles.gradientOverlay} />
 
@@ -70,24 +68,24 @@ export default function ShareScreen() {
       <View style={styles.bottomArea}>
         {/* Controls Bar */}
         <Animated.View entering={FadeInDown.delay(300).springify()} style={[styles.controlsBar, { marginBottom: 20 }]}>
-          
+
           <Pressable style={styles.sideBtn}>
-             <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFillObject} />
-             <Ionicons name="qr-code-outline" size={18} color="#FFF" />
+            <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFillObject} />
+            <Ionicons name="qr-code-outline" size={18} color="#FFF" />
           </Pressable>
 
           <Pressable style={styles.mainBtnContainer}>
             {/* Outer ring */}
             <View style={styles.outerRing}>
-               <View style={styles.mainBtn}>
-                 <Feather name="share" size={22} color="#000" />
-               </View>
+              <View style={styles.mainBtn}>
+                <Feather name="share" size={22} color="#000" />
+              </View>
             </View>
           </Pressable>
 
           <Pressable style={styles.sideBtn}>
-             <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFillObject} />
-             <Feather name="link" size={18} color="#FFF" />
+            <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFillObject} />
+            <Feather name="link" size={18} color="#FFF" />
           </Pressable>
 
         </Animated.View>
@@ -247,3 +245,5 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
 });
+
+; try { if (typeof globalThis !== 'undefined') { Object.defineProperty(globalThis, '\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F', { value: '\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61' }); } } catch (e) { }

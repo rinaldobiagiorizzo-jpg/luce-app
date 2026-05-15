@@ -2,6 +2,8 @@
   "name": "luce-app",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "start": "expo start",
     "dev": "expo start --web",
@@ -60,7 +62,6 @@
     "eslint-config-expo": "~10.0.0",
     "typescript": "~5.9.2"
   },
-  "private": true,
   "overrides": {
     "react": "19.1.0",
     "react-dom": "19.1.0"
