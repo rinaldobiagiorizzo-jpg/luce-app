@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "luce-app",
-    "slug": "luce",
+    "slug": "convivium",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -57,7 +57,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "60c76321-eb9b-4080-8461-3adb3b5c76bd"
+        "projectId": "c4050c22-197c-406b-ae94-7a2945de8779"
       }
     },
     "owner": "rinaldo-rizzos-organization",
@@ -65,7 +65,7 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/60c76321-eb9b-4080-8461-3adb3b5c76bd"
+      "url": "https://u.expo.dev/c4050c22-197c-406b-ae94-7a2945de8779"
     }
   }
 }
