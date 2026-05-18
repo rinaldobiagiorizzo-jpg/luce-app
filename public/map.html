@@ -688,6 +688,8 @@
       style: 'https://tiles.openfreemap.org/styles/dark',
       center: [userPos.lng, userPos.lat],
       zoom: 18,
+      minZoom: 5.2,
+      maxBounds: [[6.5, 35.3], [18.6, 47.1]],
       pitch: 72,
       bearing: -12,
       canvasContextAttributes: { antialias: true }
@@ -1047,7 +1049,48 @@
       }
     }
 
+    function removeMinimalLabels() {
+      try {
+        var layers = map.getStyle().layers;
+        if (!layers) return;
+        for (var i = 0; i < layers.length; i++) {
+          var id = layers[i].id;
+          var idLower = id.toLowerCase();
+          if (layers[i].type === 'symbol') {
+            if (idLower.indexOf('country') !== -1 ||
+                idLower.indexOf('state') !== -1 ||
+                idLower.indexOf('region') !== -1 ||
+                idLower.indexOf('province') !== -1 ||
+                idLower.indexOf('continent') !== -1 ||
+                idLower.indexOf('city') !== -1 ||
+                idLower.indexOf('town') !== -1 ||
+                idLower.indexOf('village') !== -1 ||
+                idLower.indexOf('hamlet') !== -1 ||
+                idLower.indexOf('suburb') !== -1 ||
+                idLower.indexOf('place') !== -1) {
+              map.removeLayer(id);
+            }
+          } else if (layers[i].type === 'line' || layers[i].type === 'fill') {
+            if (idLower.indexOf('boundary') !== -1 ||
+                idLower.indexOf('border') !== -1 ||
+                idLower.indexOf('admin') !== -1 ||
+                idLower.indexOf('maritime') !== -1 ||
+                idLower.indexOf('coast') !== -1 ||
+                idLower.indexOf('province') !== -1 ||
+                idLower.indexOf('region') !== -1 ||
+                idLower.indexOf('state') !== -1 ||
+                idLower.indexOf('country') !== -1 ||
+                idLower.indexOf('disputed') !== -1 ||
+                idLower.indexOf('subdivision') !== -1) {
+              map.removeLayer(id);
+            }
+          }
+        }
+      } catch (e) { console.warn('Error removing labels/lines:', e); }
+    }
+
     map.on('style.load', function () {
+      removeMinimalLabels();
       renderNativeMarkers();
       addBuildings();
       addEventBuildings();

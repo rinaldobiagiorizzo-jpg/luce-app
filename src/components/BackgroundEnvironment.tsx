@@ -93,7 +93,44 @@ export const BackgroundEnvironment = ({ children }: { children: React.ReactNode 
     }
   }, []);
 
-  useEffect(() => { fetchLocation(); }, [fetchLocation]);
+  // Continuous GPS tracking (moment by moment)
+  useEffect(() => {
+    let subscription: Location.LocationSubscription | null = null;
+
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+
+      try {
+        // Initial position
+        const loc = await Location.getCurrentPositionAsync({});
+        setUserLocation({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+
+        // Start watching position continuously
+        subscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.LocationAccuracy.Highest, // Highest accuracy for real-time tracking
+            timeInterval: 1000, // Update at least every second
+            distanceInterval: 1, // Update every 1 meter of movement
+          },
+          (newLocation) => {
+            setUserLocation({
+              latitude: newLocation.coords.latitude,
+              longitude: newLocation.coords.longitude,
+            });
+          }
+        );
+      } catch (err) {
+        console.warn('[Location Watch]', err);
+      }
+    })();
+
+    return () => {
+      if (subscription) {
+        subscription.remove();
+      }
+    };
+  }, []);
 
   // ── FAB visibility: slide down when sheet is open ─────────────────────────
   const fabTranslateY = useSharedValue(0);
