@@ -99,7 +99,7 @@ export default function NewVenuePage() {
               <label className="flex items-center gap-2 text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wider mb-2">
                 <Building2 className="w-3.5 h-3.5" /> Nome
               </label>
-              <input {...register('name')} placeholder="Luce Caffè" className={inputClass} />
+              <input {...register('name')} placeholder="UNIWAY Caffè" className={inputClass} />
               {errors.name && <p className="text-xs text-red-400 mt-1.5">{errors.name.message}</p>}
             </div>
             <div>

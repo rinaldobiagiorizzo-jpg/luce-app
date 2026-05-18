@@ -192,17 +192,7 @@
 
     /* ── Info Card ─────────────────────────────────────────── */
     #info-card {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #0A0A0A;
-      border-top: 2px solid #FFCA28;
-      border-radius: 24px 24px 0 0;
-      z-index: 30;
-      transform: translateY(100%);
-      transition: transform .4s cubic-bezier(.16, 1, .3, 1);
-      overflow: hidden;
+      display: none;
     }
 
     #info-card.show {
@@ -257,7 +247,7 @@
       transform: translateX(-50%);
       width: 36px;
       height: 3px;
-      background: rgba(255,255,255,0.3);
+      background: rgba(255, 255, 255, 0.3);
       border-radius: 2px;
     }
 
@@ -268,15 +258,15 @@
       right: 16px;
       width: 30px;
       height: 30px;
-      background: rgba(0,0,0,0.5);
+      background: rgba(0, 0, 0, 0.5);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color: rgba(255,255,255,0.7);
+      color: rgba(255, 255, 255, 0.7);
       font-size: 16px;
-      border: 1px solid rgba(255,255,255,0.1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     /* Type badge on cover */
@@ -327,7 +317,7 @@
     }
 
     #card-participants {
-      color: rgba(255,255,255,0.35);
+      color: rgba(255, 255, 255, 0.35);
       font-size: 11px;
       font-weight: 600;
     }
@@ -374,6 +364,7 @@
       cursor: pointer;
       transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
+
     .photo-marker-wrapper:hover {
       transform: scale(1.1) translateY(-5px);
       z-index: 1000 !important;
@@ -384,10 +375,12 @@
       height: 74px;
       border-radius: 14px;
       padding: 3px;
-      background: rgba(20, 20, 25, 0.85); /* Dark Glass */
+      background: rgba(20, 20, 25, 0.85);
+      /* Dark Glass */
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 202, 40, 0.6); /* Amber glow border */
-      box-shadow: 0 8px 24px rgba(0,0,0,0.6), 0 0 12px rgba(255,202,40,0.2);
+      border: 1px solid rgba(255, 202, 40, 0.6);
+      /* Amber glow border */
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 12px rgba(255, 202, 40, 0.2);
       position: relative;
     }
 
@@ -404,7 +397,7 @@
       height: 100%;
       object-fit: cover;
     }
-    
+
     .photo-marker-badge {
       position: absolute;
       top: -8px;
@@ -420,9 +413,9 @@
       justify-content: center;
       border-radius: 11px;
       border: 2px solid #1a1a1a;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
-    
+
     .photo-marker-label {
       color: #FFCA28;
       font-size: 10px;
@@ -432,10 +425,157 @@
       border-radius: 12px;
       backdrop-filter: blur(6px);
       white-space: nowrap;
-      border: 1px solid rgba(255,202,40,0.3);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255, 202, 40, 0.3);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
       margin-top: 2px;
       text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* POI Portal Marker */
+    .poi-portal-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.6));
+      position: relative;
+    }
+
+    .poi-portal-wrapper:hover {
+      transform: scale(1.18) translateY(-6px);
+      z-index: 2000 !important;
+    }
+
+    /* ── Main Portal (Photo) ── */
+    .poi-portal {
+      width: 44px;
+      height: 44px;
+      border-radius: 22px;
+      padding: 2px;
+      background: rgba(10, 10, 15, 0.85);
+      backdrop-filter: blur(8px);
+      border: 2px solid var(--poi-color, #FFCA28);
+      box-shadow: 0 0 15px var(--poi-color, rgba(255, 202, 40, 0.4)), 0 4px 10px rgba(0,0,0,0.6);
+      position: relative;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .poi-portal-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #000;
+      position: relative;
+    }
+
+    .poi-portal-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+    }
+
+    .poi-portal-wrapper:hover .poi-portal-img {
+      transform: scale(1.1);
+    }
+
+    .poi-portal::after {
+      content: '';
+      position: absolute;
+      top: -4px; left: -4px; right: -4px; bottom: -4px;
+      border-radius: 50%;
+      border: 1px solid var(--poi-color, #FFCA28);
+      opacity: 0.5;
+      animation: portalPulse 2s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes portalPulse {
+      0%, 100% { transform: scale(1); opacity: 0.3; }
+      50% { transform: scale(1.18); opacity: 0.8; }
+    }
+
+    /* ── Category Badge / Bubble ── */
+    .poi-cat-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 10;
+    }
+
+    .poi-cat-badge svg {
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* ── STATE: ZOOMED IN (Photo Bubble + Top Cat Badge) ── */
+    .poi-portal-wrapper.zoomed-in .poi-portal {
+      transform: scale(1);
+      opacity: 1;
+      display: block;
+    }
+
+    .poi-portal-wrapper.zoomed-in .poi-cat-badge {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 11px;
+      background: var(--poi-color, #FFCA28);
+      border: 2px solid #111;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+
+    .poi-portal-wrapper.zoomed-in .poi-cat-badge svg {
+      width: 12px;
+      height: 12px;
+      color: #000;
+    }
+
+    /* ── STATE: ZOOMED OUT (Main Cat Bubble Only) ── */
+    .poi-portal-wrapper.zoomed-out .poi-portal {
+      transform: scale(0);
+      opacity: 0;
+      display: none;
+    }
+
+    .poi-portal-wrapper.zoomed-out .poi-cat-badge {
+      position: relative;
+      top: 0;
+      transform: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 19px;
+      background: rgba(12, 12, 18, 0.95);
+      backdrop-filter: blur(8px);
+      border: 2px solid var(--poi-color, #FFCA28);
+      box-shadow: 0 0 15px var(--poi-color, rgba(255, 202, 40, 0.4)), 0 4px 10px rgba(0,0,0,0.6);
+    }
+
+    .poi-portal-wrapper.zoomed-out .poi-cat-badge svg {
+      width: 20px;
+      height: 20px;
+      color: var(--poi-color, #FFCA28);
+    }
+
+    .poi-portal-label {
+      color: #FFF;
+      font-size: 9px;
+      font-weight: 800;
+      background: rgba(12, 12, 16, 0.9);
+      padding: 3px 8px;
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+      border: 1px solid var(--poi-color, rgba(255, 202, 40, 0.3));
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      margin-top: 2px;
       letter-spacing: 0.5px;
     }
   </style>
@@ -443,17 +583,7 @@
 
 <body>
   <div id="map"></div>
-  <canvas id="overlay"></canvas>
 
-  <div id="hud">
-    <div id="compass" class="hidden">
-      <div id="needle"></div>
-      <div id="compass-n">N</div>
-    </div>
-  </div>
-
-  <div id="mode-badge">VISTA 3D</div>
-  <div id="hint">← → per ruotare la bussola • Click su un marker per info</div>
 
   <div id="controls">
     <div class="btn" id="btn3d" onclick="toggle3D()" title="Modalità 3D">
@@ -506,17 +636,61 @@
 
     var userPos = { lat: 41.8930, lng: 12.4760 };
     var bearing = 0;
-    var is3D = false;
+    var is3D = true;
     var animId = null;
     var photoMarkers = [];
-    var PHOTOS = [];
+    var PHOTOS = [
+      {
+        id: 'ph3',
+        url: 'https://images.unsplash.com/photo-1519923041107-73be0a9a5f77?w=400&q=80',
+        lat: 41.8986, lng: 12.4769,
+        locationName: 'Pantheon',
+        username: 'luca_viaggio',
+        count: 2
+      },
+      {
+        id: 'ph4',
+        url: 'https://images.unsplash.com/photo-1529154036614-a60975f5c760?w=400&q=80',
+        lat: 41.8895, lng: 12.4707,
+        locationName: 'Trastevere',
+        username: 'sara_rcm',
+        count: 1
+      },
+      {
+        id: 'ph5',
+        url: 'https://images.unsplash.com/photo-1546818174-57a5d87cd2ab?w=400&q=80',
+        lat: 41.9034, lng: 12.4664,
+        locationName: 'Castel Sant\'Angelo',
+        username: 'andrea_g',
+        count: 4
+      },
+      {
+        id: 'ph6',
+        url: 'https://images.unsplash.com/photo-1531572753322-ad063cecc140?w=400&q=80',
+        lat: 41.8988, lng: 12.4732,
+        locationName: 'Piazza Navona',
+        username: 'chiara_rmx',
+        count: 2
+      },
+      {
+        id: 'ph7',
+        url: 'https://images.unsplash.com/photo-1568096889942-6eedde686635?w=400&q=80',
+        lat: 41.9022, lng: 12.4539,
+        locationName: 'Città del Vaticano',
+        username: 'fabio_rm',
+        count: 5
+      },
+    ];
 
     // ── Map ────────────────────────────────────────────────────────────────────────
     var map = new maplibregl.Map({
       container: 'map',
-      style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+      style: 'https://tiles.openfreemap.org/styles/dark',
       center: [userPos.lng, userPos.lat],
-      zoom: 14.5, pitch: 45, antialias: true
+      zoom: 18,
+      pitch: 72,
+      bearing: -12,
+      canvasContextAttributes: { antialias: true }
     });
 
     // User marker
@@ -531,7 +705,91 @@
       .setLngLat([userPos.lng, userPos.lat]).addTo(map);
 
     // Native POI markers will be rendered via WebGL to prevent jittering
+    var poiPortalMarkers = [];
+
     function renderNativeMarkers() {
+      poiPortalMarkers.forEach(function (m) { m.remove(); });
+      poiPortalMarkers = [];
+
+      var defaultImgs = [
+        'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400&q=80',
+        'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&q=80',
+        'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=400&q=80',
+        'https://images.unsplash.com/photo-1574391884720-bbc3740c59d1?w=400&q=80',
+        'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80',
+        'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=400&q=80',
+        'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400&q=80'
+      ];
+
+      function hashString(str) {
+        var hash = 0;
+        for (var i = 0; i < str.length; i++) {
+          hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return hash;
+      }
+
+      var CAT_SVGS = {
+        FOOD: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2v10h-2V2H7v10H5V2H3v10c0 2.21 1.79 4 4 4v6h2v-6c2.21 0 4-1.79 4-4V2h-2zm5 0v14h-2v6h2v-6h2V8c0-3.31-2.69-6-6-6z"/></svg>',
+        NIGHT: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>',
+        NIGHTLIFE: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>',
+        CULTURE: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>',
+        STUDY: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>',
+        WELLNESS: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+        SERVICES: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>'
+      };
+
+      POIS.forEach(function (p) {
+        var container = document.createElement('div');
+        container.className = 'poi-portal-container';
+        container.style.cssText = 'display:inline-flex;cursor:pointer;';
+
+        var wrapper = document.createElement('div');
+        wrapper.className = map.getZoom() >= 14.2 ? 'poi-portal-wrapper zoomed-in' : 'poi-portal-wrapper zoomed-out';
+        wrapper.style.setProperty('--poi-color', p.color || '#FFCA28');
+
+        var catBadge = document.createElement('div');
+        catBadge.className = 'poi-cat-badge';
+        catBadge.innerHTML = CAT_SVGS[p.type] || CAT_SVGS.SERVICES;
+
+        var el = document.createElement('div');
+        el.className = 'poi-portal';
+
+        var inner = document.createElement('div');
+        inner.className = 'poi-portal-inner';
+
+        var imgUrl = p.img || p.coverImg || defaultImgs[Math.abs(hashString(p.id)) % defaultImgs.length];
+
+        var img = document.createElement('img');
+        img.className = 'poi-portal-img';
+        img.crossOrigin = 'anonymous';
+        img.src = imgUrl;
+        img.onerror = function() { inner.style.background = p.color || '#FFCA28'; };
+
+        inner.appendChild(img);
+        el.appendChild(inner);
+
+        var label = document.createElement('div');
+        label.className = 'poi-portal-label';
+        label.innerText = p.title;
+
+        wrapper.appendChild(catBadge);
+        wrapper.appendChild(el);
+        wrapper.appendChild(label);
+
+        wrapper.onclick = function (e) {
+          e.stopPropagation();
+          sendToRN({ type: 'MARKER_CLICK', id: p.id });
+        };
+
+        container.appendChild(wrapper);
+
+        var marker = new maplibregl.Marker({ element: container, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' })
+          .setLngLat([p.lng, p.lat])
+          .addTo(map);
+        poiPortalMarkers.push(marker);
+      });
+
       var geojson = {
         type: 'FeatureCollection',
         features: POIS.map(function (p) {
@@ -541,43 +799,25 @@
 
       if (!map.getSource('pois')) {
         map.addSource('pois', { type: 'geojson', data: geojson });
-
-        map.addLayer({
-          id: 'pois-glow',
-          type: 'circle',
-          source: 'pois',
-          paint: {
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 15, 18, 40],
-            'circle-color': ['get', 'color'],
-            'circle-opacity': 0.5,
-            'circle-blur': 0.8,
-            'circle-pitch-alignment': 'map'
-          }
-        });
-
-        map.addLayer({
-          id: 'pois-core',
-          type: 'circle',
-          source: 'pois',
-          paint: {
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 6, 18, 14],
-            'circle-color': ['get', 'color'],
-            'circle-stroke-width': 2.5,
-            'circle-stroke-color': '#ffffff',
-            'circle-pitch-alignment': 'map'
-          }
-        });
-
-        map.on('click', 'pois-core', function (e) {
-          var p = e.features[0].properties;
-          openCard(p);
-          sendToRN({ type: 'MARKER_CLICK', id: p.id });
-        });
-        map.on('mouseenter', 'pois-core', function () { map.getCanvas().style.cursor = 'pointer'; });
-        map.on('mouseleave', 'pois-core', function () { map.getCanvas().style.cursor = ''; });
       } else {
         map.getSource('pois').setData(geojson);
       }
+      if (!map.getLayer('pois-hit')) {
+        // Layer invisibile solo per catturare i click — nessun bollino visivo
+        map.addLayer({
+          id: 'pois-hit',
+          type: 'circle',
+          source: 'pois',
+          paint: { 'circle-radius': 22, 'circle-opacity': 0, 'circle-stroke-width': 0 }
+        });
+        map.on('click', 'pois-hit', function (e) {
+          var p = e.features[0].properties;
+          sendToRN({ type: 'MARKER_CLICK', id: p.id });
+        });
+        map.on('mouseenter', 'pois-hit', function () { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'pois-hit', function () { map.getCanvas().style.cursor = ''; });
+      }
+      updatePhotoScales();
     }
 
     function sendToRN(msg) {
@@ -590,6 +830,7 @@
       POIS = newMarkers || [];
       if (map.isStyleLoaded()) {
         renderNativeMarkers();
+        addEventBuildings();
       }
     }
 
@@ -603,9 +844,18 @@
       var zoom = map.getZoom();
       // Calcoliamo la scala: 1.0 a zoom 15, più piccolo se allontani.
       var scale = Math.max(0.15, Math.min(1.2, (zoom - 10) / 4.5));
-      photoMarkers.forEach(function(m) {
+      photoMarkers.forEach(function (m) {
         var el = m.getElement();
         if (el && el.firstChild) {
+          el.firstChild.style.transform = 'scale(' + scale + ')';
+          el.firstChild.style.transformOrigin = 'bottom center';
+        }
+      });
+      var isZoomedIn = zoom >= 14.2;
+      poiPortalMarkers.forEach(function (m) {
+        var el = m.getElement();
+        if (el && el.firstChild) {
+          el.firstChild.className = isZoomedIn ? 'poi-portal-wrapper zoomed-in' : 'poi-portal-wrapper zoomed-out';
           el.firstChild.style.transform = 'scale(' + scale + ')';
           el.firstChild.style.transformOrigin = 'bottom center';
         }
@@ -615,38 +865,41 @@
     map.on('zoom', updatePhotoScales);
 
     function updatePhotos(newPhotos) {
-      photoMarkers.forEach(function(m) { m.remove(); });
+      photoMarkers.forEach(function (m) { m.remove(); });
       photoMarkers = [];
       PHOTOS = newPhotos || [];
 
-      PHOTOS.forEach(function(p) {
+      PHOTOS.forEach(function (p) {
         var container = document.createElement('div');
         container.className = 'photo-marker-container';
+        container.style.cssText = 'display:inline-flex;cursor:pointer;';
 
         var wrapper = document.createElement('div');
         wrapper.className = 'photo-marker-wrapper';
-        
+
         var el = document.createElement('div');
         el.className = 'photo-marker';
-        
+
         var inner = document.createElement('div');
         inner.className = 'photo-marker-inner';
-        
+
         var img = document.createElement('img');
         img.className = 'photo-marker-img';
+        img.crossOrigin = 'anonymous';
         img.src = p.url;
-        
+        img.onerror = function() { inner.style.background = '#1a1a2e'; };
+
         inner.appendChild(img);
         el.appendChild(inner);
         wrapper.appendChild(el);
-        
+
         if (p.count > 1) {
           var badge = document.createElement('div');
           badge.className = 'photo-marker-badge';
           badge.innerText = '+' + (p.count - 1);
           el.appendChild(badge);
         }
-        
+
         var label = document.createElement('div');
         label.className = 'photo-marker-label';
         label.innerText = 'Vedi Ricordo';
@@ -654,11 +907,11 @@
           label.innerText = 'Più di altri ' + p.count + ' qui';
         }
         wrapper.appendChild(label);
-        
-        wrapper.onclick = function() {
+
+        wrapper.onclick = function () {
           sendToRN({ type: 'PHOTO_CLICK', id: p.id });
         };
-        
+
         container.appendChild(wrapper);
 
         var marker = new maplibregl.Marker({ element: container, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' })
@@ -672,47 +925,134 @@
     // ── 3D Buildings & Init ────────────────────────────────────────────────────────
     var currentTheme = 'DARK';
 
+
+
+    // ── Event buildings: color POI buildings with event color ──────────────────────
+    function buildEventGeoJSON() {
+      var d = 0.00018; // ~20m half-box
+      return {
+        type:'FeatureCollection',
+        features: POIS.map(function(p) {
+          return { type:'Feature', properties:{ color:p.color, height:22, id:p.id },
+            geometry:{ type:'Polygon', coordinates:[[ [p.lng-d,p.lat-d],[p.lng+d,p.lat-d],[p.lng+d,p.lat+d],[p.lng-d,p.lat+d],[p.lng-d,p.lat-d] ]] } };
+        })
+      };
+    }
+
+    function addEventBuildings() {
+      var data = buildEventGeoJSON();
+      if (!map.getSource('event-buildings')) {
+        map.addSource('event-buildings', { type:'geojson', data:data });
+      } else {
+        map.getSource('event-buildings').setData(data);
+      }
+      if (!map.getLayer('event-bld-glow')) {
+        map.addLayer({ id:'event-bld-glow', type:'fill-extrusion', source:'event-buildings',
+          paint:{
+            'fill-extrusion-color':['get','color'],
+            'fill-extrusion-height': [
+              'interpolate', ['linear'], ['zoom'],
+              12, 0,
+              13, ['get', 'height']
+            ],
+            'fill-extrusion-base':0,
+            'fill-extrusion-opacity':0.75
+          }
+        });
+      }
+    }
+
     function addBuildings() {
-      var sources = map.getStyle().sources;
-      var buildingSrc = null;
-      Object.keys(sources).forEach(function (k) { if (sources[k].type === 'vector') buildingSrc = k; });
-
+      // Trova il primo layer di testo per inserire gli edifici sotto le etichette
       var layers = map.getStyle().layers;
-      var buildingLayer = layers.find(function (l) { return l['source-layer'] === 'building' || (l.id && l.id.includes('building')); });
-      if (!buildingLayer) return;
-      var src = buildingLayer.source || buildingSrc;
-      var srcLayer = buildingLayer['source-layer'] || 'building';
+      var labelLayerId;
+      for (var i = 0; i < layers.length; i++) {
+        if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
+          labelLayerId = layers[i].id;
+          break;
+        }
+      }
 
-      var fillColor = currentTheme === 'LIGHT' ? '#e0e0e0' : '#0a0a16';
+      // Trova la source vettoriale già caricata dallo stile
+      var sources = map.getStyle().sources;
+      var bldSource = null;
+      var candidates = ['openmaptiles', 'protomaps', 'versatiles', 'ofm', 'maptiler_planet'];
+      for (var j = 0; j < candidates.length; j++) {
+        if (sources[candidates[j]]) { bldSource = candidates[j]; break; }
+      }
+      if (!bldSource) {
+        for (var sName in sources) {
+          if (sources[sName].type === 'vector') { bldSource = sName; break; }
+        }
+      }
+      if (!bldSource) return;
 
       if (!map.getLayer('uni-bld-fill')) {
-        map.addLayer({
-          id: 'uni-bld-fill', type: 'fill-extrusion', source: src, 'source-layer': srcLayer,
-          paint: {
-            'fill-extrusion-color': fillColor, 'fill-extrusion-height': ['coalesce', ['get', 'height'], 10],
-            'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': 0
-          }
-        }, buildingLayer.id);
-      }
-      if (!map.getLayer('uni-bld-glow')) {
-        map.addLayer({
-          id: 'uni-bld-glow', type: 'fill-extrusion', source: src, 'source-layer': srcLayer,
-          paint: {
-            'fill-extrusion-color': '#FFCA28', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 10],
-            'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': 0
-          }
-        }, buildingLayer.id);
+        map.addLayer(
+          {
+            id: 'uni-bld-fill',
+            source: bldSource,
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 12,
+            paint: {
+              'fill-extrusion-color': [
+                'interpolate', ['linear'],
+                ['coalesce', ['get', 'render_height'], ['get', 'height'], 0],
+                0,   '#1a1a2e',
+                20,  '#2d2218',
+                80,  '#7a4f1a',
+                160, '#c8860a',
+                300, '#FFCA28'
+              ],
+              'fill-extrusion-height': [
+                'interpolate', ['linear'], ['zoom'],
+                12, 0,
+                13, ['coalesce', ['get', 'render_height'], ['get', 'height'], 10]
+              ],
+              'fill-extrusion-base': [
+                'coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0
+              ],
+              'fill-extrusion-opacity': 0.82
+            }
+          },
+          labelLayerId
+        );
       }
 
-      // Re-apply opacity if we are in 3D mode
-      if (is3D) {
-        setBuildingOpacity(0.97, 0.07);
+      // ── Amber glow layer (activated in 3D mode) ────────────────────────────────
+      if (!map.getLayer('uni-bld-glow')) {
+        map.addLayer(
+          {
+            id: 'uni-bld-glow',
+            source: bldSource,
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 12,
+            paint: {
+              'fill-extrusion-color': '#FFCA28',
+              'fill-extrusion-height': [
+                'interpolate', ['linear'], ['zoom'],
+                12, 0,
+                13, ['coalesce', ['get', 'render_height'], ['get', 'height'], 10]
+              ],
+              'fill-extrusion-base': [
+                'coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0
+              ],
+              'fill-extrusion-opacity': 0.07
+            }
+          },
+          labelLayerId
+        );
       }
     }
 
     map.on('style.load', function () {
       renderNativeMarkers();
       addBuildings();
+      addEventBuildings();
+      updatePhotos(PHOTOS);
+      setBuildingOpacity(0.97, 0.07);
     });
 
     map.on('load', function () {
@@ -726,84 +1066,15 @@
       } catch (e) { }
     }
 
-    // ── Canvas Overlay ────────────────────────────────────────────────────────────
-    var cv = document.getElementById('overlay');
-    var ctx = cv.getContext('2d');
-
     function dist(a, b) {
       var R = 6371000, dlat = (b.lat - a.lat) * Math.PI / 180, dlng = (b.lng - a.lng) * Math.PI / 180;
       var s = Math.sin(dlat / 2) * Math.sin(dlat / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dlng / 2) * Math.sin(dlng / 2);
       return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
     }
-    function bearingTo(a, b) {
-      var y = Math.sin((b.lng - a.lng) * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180);
-      var x = Math.cos(a.lat * Math.PI / 180) * Math.sin(b.lat * Math.PI / 180) - Math.sin(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.cos((b.lng - a.lng) * Math.PI / 180);
-      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-    }
-    function angDiff(a, b) { var d = ((b - a + 180) % 360) - 180; return d < -180 ? d + 360 : d; }
 
-    function drawFrame() {
-      cv.width = window.innerWidth; cv.height = window.innerHeight;
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      if (!is3D) { animId = requestAnimationFrame(drawFrame); return; }
-
-      var now = Date.now();
-      POIS.forEach(function (p) {
-        var sp = map.project([p.lng, p.lat]);
-        if (sp.x < -60 || sp.x > cv.width + 60 || sp.y < -60 || sp.y > cv.height + 60) return;
-        var d = dist(userPos, { lat: p.lat, lng: p.lng });
-        var br = bearingTo(userPos, { lat: p.lat, lng: p.lng });
-        var inFront = Math.abs(angDiff(bearing, br)) < 35;
-        var sz = Math.max(9, Math.min(26, 800 / (d + 1)));
-        var pulse = inFront ? 1 + 0.12 * Math.sin(now / 380) : 1;
-        sz *= pulse;
-
-        if (inFront) {
-          ctx.beginPath(); ctx.arc(sp.x, sp.y, sz + 10, 0, Math.PI * 2);
-          ctx.fillStyle = p.color + '25'; ctx.shadowColor = p.color; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0;
-        }
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, sz, 0, Math.PI * 2);
-        ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = inFront ? 22 : 10; ctx.fill(); ctx.shadowBlur = 0;
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, sz, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
-
-        if (d < 1000) {
-          var lbl = Math.round(d) + 'm';
-          ctx.font = 'bold ' + (Math.max(9, sz * .65)) + 'px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 5;
-          ctx.fillStyle = inFront ? '#FFCA28' : 'rgba(255,255,255,.8)';
-          ctx.fillText(lbl, sp.x, sp.y - sz - 7);
-          if (inFront) { ctx.fillText(p.title, sp.x, sp.y - sz - 20); }
-          ctx.shadowBlur = 0;
-        }
-      });
-      animId = requestAnimationFrame(drawFrame);
-    }
-
-    // ── Compass ───────────────────────────────────────────────────────────────────
-    var needle = document.getElementById('needle');
     function setBearing(b) {
       bearing = ((b % 360) + 360) % 360;
-      needle.style.transform = 'rotate(' + (-bearing) + 'deg)';
       if (is3D) map.setBearing(bearing);
-    }
-
-    function handleMsg(raw) {
-      try {
-        var d = JSON.parse(raw);
-        if (d.type === 'UPDATE_MARKERS') updateMarkers(d.markers);
-        else if (d.type === 'UPDATE_USER_LOCATION') updateUserLocation(d.location, false);
-        else if (d.type === 'FLY_TO_USER') updateUserLocation(d.location, true);
-        else if (d.type === 'SET_3D_MODE') {
-          if ((d.mode === '3D') !== is3D) {
-            toggle3D();
-          }
-        }
-        else if (d.type === 'LOCATE_USER') {
-          locateUser();
-        }
-      } catch (e) { }
     }
 
     document.addEventListener('keydown', function (e) {
@@ -811,40 +1082,15 @@
       if (e.key === 'ArrowRight') setBearing(bearing + 5);
     });
 
-    // DeviceOrientation
-    if (typeof DeviceOrientationEvent !== 'undefined') {
-      function tryOrient() {
-        window.addEventListener('deviceorientationabsolute', function (e) { setBearing(e.alpha || 0) }, true);
-        window.addEventListener('deviceorientation', function (e) { setBearing(e.alpha || 0) }, true);
-      }
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-        document.addEventListener('click', function once() { DeviceOrientationEvent.requestPermission().then(function (s) { if (s === 'granted') tryOrient(); }); document.removeEventListener('click', once); }, { once: true });
-      } else { tryOrient(); }
-    }
-
     // ── Toggle 3D ─────────────────────────────────────────────────────────────────
     function toggle3D() {
       is3D = !is3D;
-      var btn = document.getElementById('btn3d');
-      var compass = document.getElementById('compass');
-      var badge = document.getElementById('mode-badge');
-
       if (is3D) {
-        btn.classList.add('active');
-        compass.classList.remove('hidden');
-        badge.classList.add('show');
         setBuildingOpacity(0.97, 0.07);
         map.flyTo({ center: [userPos.lng, userPos.lat], zoom: 18, pitch: 72, bearing: bearing, duration: 1800, essential: true });
-        if (animId) cancelAnimationFrame(animId);
-        drawFrame();
       } else {
-        btn.classList.remove('active');
-        compass.classList.add('hidden');
-        badge.classList.remove('show');
         setBuildingOpacity(0, 0);
         map.flyTo({ zoom: 14.5, pitch: 45, bearing: 0, duration: 1200, essential: true });
-        if (animId) { cancelAnimationFrame(animId); animId = null; }
-        ctx.clearRect(0, 0, cv.width, cv.height);
       }
     }
 
@@ -888,9 +1134,6 @@
     }
     function closeCard() { document.getElementById('info-card').classList.remove('show'); }
 
-    // Redraw on map move in 3D
-    map.on('render', function () { if (is3D && !animId) drawFrame(); });
-    window.addEventListener('resize', function () { cv.width = window.innerWidth; cv.height = window.innerHeight; });
     // ── Messages from RN ─────────────────────────────────────────────────────────
     function handleMsg(raw) {
       try {
@@ -908,17 +1151,12 @@
           locateUser();
         }
         else if (d.type === 'SET_THEME') {
+          if (currentTheme === d.theme) return;
           currentTheme = d.theme;
-          var newStyle = d.theme === 'LIGHT' ? 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json' : 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
-          if (!map.getStyle() || map.getStyle().sprite !== newStyle) {
-            try {
-              if (!map.getStyle() || !map.getStyle().sprite || !map.getStyle().sprite.includes(d.theme === 'LIGHT' ? 'positron' : 'dark-matter')) {
-                map.setStyle(newStyle);
-              }
-            } catch (e) {
-              map.setStyle(newStyle);
-            }
-          }
+          var newStyle = d.theme === 'LIGHT'
+            ? 'https://tiles.openfreemap.org/styles/bright'
+            : 'https://tiles.openfreemap.org/styles/dark';
+          try { map.setStyle(newStyle); } catch (e) { }
           document.body.style.background = d.theme === 'LIGHT' ? '#F2F2F4' : '#000';
         }
       } catch (e) { }

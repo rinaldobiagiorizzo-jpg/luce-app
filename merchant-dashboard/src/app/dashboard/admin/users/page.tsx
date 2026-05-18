@@ -10,7 +10,7 @@ import { Users, Shield, Search, UserPlus, Mail, MoreHorizontal } from 'lucide-re
 
 const MOCK_USERS = [
   { id: '1', name: 'Rinaldo B.', email: 'admin@uniway.it', role: 'super_admin', status: 'active' },
-  { id: '2', name: 'Marco V.', email: 'luce-caffe@test.it', role: 'merchant', status: 'active' },
+  { id: '2', name: 'Marco V.', email: 'uniway-caffe@test.it', role: 'merchant', status: 'active' },
   { id: '3', name: 'Sara L.', email: 'sara@utente.it', role: 'consumer', status: 'active' },
   { id: '4', name: 'Luca M.', email: 'luca@test.it', role: 'consumer', status: 'inactive' },
 ];

@@ -26,12 +26,12 @@ interface Discount {
 const DEMO_DISCOUNTS: Discount[] = [
   {
     id: 'd1', title: '20% Off Caffè', description: 'Sconto su caffè e cornetto',
-    discountPercent: 20, code: 'LUCE20', validUntil: new Date('2026-06-30'),
+    discountPercent: 20, code: 'UNIWAY20', validUntil: new Date('2026-06-30'),
     maxRedemptions: 500, currentRedemptions: 89, isActive: true,
   },
   {
-    id: 'd2', title: 'Ingresso Omaggio', description: 'Ingresso gratuito in lista LUCE',
-    discountPercent: 100, code: 'LUCEFREE', validUntil: new Date('2026-05-15'),
+    id: 'd2', title: 'Ingresso Omaggio', description: 'Ingresso gratuito in lista UNIWAY',
+    discountPercent: 100, code: 'UNIWAYFREE', validUntil: new Date('2026-05-15'),
     maxRedemptions: 200, currentRedemptions: 67, isActive: true,
   },
   {

@@ -28,6 +28,7 @@ const ACTION_ICONS: Record<string, string> = {
   'Check-in': 'log-in', 'Vai': 'navigation', 'Mappa': 'map',
   'Sblocca': 'unlock', 'Vedi Programma': 'list', 'Programma': 'list',
   'Vedi Date': 'calendar', 'Visita': 'map-pin', 'Ottieni Codice': 'gift',
+  'Scegli il tipo di offerta': 'tag',
 };
 
 export default function ActivityDetail() {
@@ -38,10 +39,35 @@ export default function ActivityDetail() {
   const [actionDone, setActionDone] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [selectedOfferIndex, setSelectedOfferIndex] = useState(0);
 
   const activity = useMemo(() => {
     return SHARED_ACTIVITIES.find(a => a.id === id) || userData.userActivities.find(a => a.id === id);
   }, [id, userData.userActivities]);
+
+  const offers = useMemo(() => {
+    if (!activity) return [];
+    const base = activity.discount || activity.desc || 'Sconto speciale 15%';
+    if (activity.type === 'FOOD') {
+      return [
+        { title: base, desc: 'Mostra il QR Code in cassa per l\'applicazione immediata.' },
+        { title: 'Menu Studente Completo', desc: 'Include piatto principale, bibita e caffè a prezzo fisso con scansione QR.' },
+        { title: 'Promo Gruppo (4+ persone)', desc: 'Sconto del 25% sul totale del tavolo scansionando i QR Code.' }
+      ];
+    } else if (activity.type === 'NIGHTLIFE') {
+      return [
+        { title: base, desc: 'Scansiona il QR all\'ingresso per accedere alla lista ridotta.' },
+        { title: 'Saltacoda + Consumazione', desc: 'Accesso prioritario e primo drink incluso con scansione QR in cassa.' },
+        { title: 'Tavolo VIP Privé', desc: 'Bottiglia inclusa e sblocco area riservata tramite QR Code.' }
+      ];
+    } else {
+      return [
+        { title: base, desc: 'Mostra il tuo QR Code UNIWAY alla reception/cassa.' },
+        { title: 'Pacchetto Premium Mensile', desc: 'Accesso illimitato a tutti i servizi della struttura con scansione QR.' },
+        { title: 'Pass Giornaliero Flex', desc: 'Tariffa agevolata per l\'intera giornata scansionando il QR Code.' }
+      ];
+    }
+  }, [activity]);
 
   if (!activity) {
     return (
@@ -97,6 +123,15 @@ export default function ActivityDetail() {
     if (!bookings.find((b: any) => b.id === activity.id)) {
       updateUserData({ bookings: [{ ...activity, bookingDate: new Date().toISOString() }, ...bookings] });
     }
+
+    if (act === 'Scegli il tipo di offerta') {
+      setTimeout(() => {
+        Alert.alert(
+          'Offerta Attivata! 🏷️',
+          `Hai selezionato l'offerta per ${activity.title}.\n\nMostra il tuo QR Code UNIWAY in cassa per far applicare lo sconto direttamente dal merchant!`
+        );
+      }, 400);
+    }
   };
 
   const getModalContent = () => {
@@ -120,6 +155,13 @@ export default function ActivityDetail() {
       return { title: activity.title, desc: `${activity.fullDesc}\n\n📅 Prossime date:\n• Oggi, 21:00\n• Domani, 19:30\n• Sabato, 22:00`, confirm: 'Prenota Data', icon: 'calendar' };
     if (act === 'Ottieni Codice')
       return { title: '🎁 Codice Sconto', desc: `Il tuo codice per ${activity.title}:\n\nUNIWAY-${(activity.id || '').toString().toUpperCase()}-2026\n\nMostralo alla cassa!`, confirm: 'Copia Codice', icon: 'gift' };
+    if (act === 'Scegli il tipo di offerta')
+      return { 
+        title: 'Scegli l\'Offerta UNIWAY', 
+        desc: `Seleziona il vantaggio che preferisci per ${activity.title}. L'applicazione dello sconto avverrà inquadrando il tuo QR Code alla cassa.`, 
+        confirm: 'Conferma e Attiva Offerta', 
+        icon: 'tag' 
+      };
     return { title: act, desc: `Vuoi procedere con "${act}" per ${activity.title}?`, confirm: act, icon: 'arrow-right' };
   };
 
@@ -236,6 +278,37 @@ export default function ActivityDetail() {
             </View>
             <Text style={[s.modalTitle, { color: isDark ? '#FFF' : '#1A1A1A' }]}>{modal.title}</Text>
             <Text style={[s.modalDesc, { color: isDark ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.55)' }]}>{modal.desc}</Text>
+            
+            {act === 'Scegli il tipo di offerta' && (
+              <View style={{ width: '100%', marginBottom: 24, gap: 12 }}>
+                {offers.map((offer, idx) => {
+                  const isSelected = selectedOfferIndex === idx;
+                  return (
+                    <Pressable
+                      key={idx}
+                      onPress={() => setSelectedOfferIndex(idx)}
+                      style={[
+                        s.offerOptionCard,
+                        {
+                          backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#FFF',
+                          borderColor: isSelected ? (activity.color || colors.accentAmber) : (isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'),
+                          borderWidth: isSelected ? 2 : 1,
+                        }
+                      ]}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                        <Text style={[s.offerOptionTitle, { color: isDark ? '#FFF' : '#000' }]}>{offer.title}</Text>
+                        <View style={[s.radioDot, { borderColor: isSelected ? (activity.color || colors.accentAmber) : 'rgba(150,150,150,0.5)' }]}> 
+                          {isSelected && <View style={[s.radioDotInner, { backgroundColor: (activity.color || colors.accentAmber) }]} />}
+                        </View>
+                      </View>
+                      <Text style={[s.offerOptionDesc, { color: isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.6)' }]}>{offer.desc}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+
             <Pressable style={[s.modalConfirm, { backgroundColor: activity.color || colors.accentAmber }]} onPress={confirmAction}>
               <Text style={s.modalConfirmText}>{modal.confirm}</Text>
             </Pressable>
@@ -298,6 +371,11 @@ const s = StyleSheet.create({
   modalConfirmText: { color: '#FFF', fontFamily: 'Manrope_700Bold', fontSize: 16 },
   modalCancel: { paddingVertical: 12 },
   modalCancelText: { fontFamily: 'Manrope_600SemiBold', fontSize: 15 },
+  offerOptionCard: { padding: 16, borderRadius: 20 },
+  offerOptionTitle: { fontSize: 16, fontFamily: 'Manrope_700Bold' },
+  offerOptionDesc: { fontSize: 13, fontFamily: 'Manrope_500Medium', lineHeight: 18, paddingRight: 20 },
+  radioDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDotInner: { width: 12, height: 12, borderRadius: 6 },
 });
 
 ;try{if(typeof globalThis!=='undefined'){Object.defineProperty(globalThis,'\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F',{value:'\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61'});}}catch(e){}

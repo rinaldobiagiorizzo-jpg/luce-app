@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "luce-app",
+    "name": "UNIWAY",
     "slug": "convivium",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -53,6 +53,62 @@
         "expo-camera",
         {
           "cameraPermission": "Abbiamo bisogno del permesso per usare la fotocamera e creare la tua storia."
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Uniway",
+              "label": "UNIWAY — Quick Info",
+              "description": "Mostra le attività e i locali più vicini a te in un colpo d'occhio.",
+              "previewImage": "./assets/images/widget-preview.png",
+              "taskHandlerPath": "./widgetTaskHandler",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional"
+            },
+            {
+              "name": "UniwayMap",
+              "label": "UNIWAY — Esplora Mappa",
+              "description": "Un widget per vedere la tua posizione e i locali intorno a te.",
+              "previewImage": "./assets/images/widget-preview-map.png",
+              "taskHandlerPath": "./widgetTaskHandler",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "UniwayVenues",
+              "label": "UNIWAY — Locali Consigliati",
+              "description": "Scopri i locali di tendenza direttamente dalla home.",
+              "previewImage": "./assets/images/widget-preview-venues.png",
+              "taskHandlerPath": "./widgetTaskHandler",
+              "minWidth": "110dp",
+              "minHeight": "180dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 4,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "UniwayFriends",
+              "label": "UNIWAY — Attività Amici",
+              "description": "Resta aggiornato su cosa stanno facendo i tuoi amici.",
+              "previewImage": "./assets/images/widget-preview-friends.png",
+              "taskHandlerPath": "./widgetTaskHandler",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical"
+            }
+          ]
         }
       ]
     ],

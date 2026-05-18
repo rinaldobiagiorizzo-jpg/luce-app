@@ -37,7 +37,7 @@ const VenueContext = createContext<VenueContextType | undefined>(undefined);
 const DEFAULT_VENUES: Venue[] = [
   {
     id: '1',
-    name: 'Luce Caffè',
+    name: 'UNIWAY Caffè',
     type: 'FOOD',
     description: '20% Off per iscritti',
     color: '#FFCA28',

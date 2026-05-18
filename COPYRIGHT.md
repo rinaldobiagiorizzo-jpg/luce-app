@@ -4,7 +4,7 @@
 
 ## 🛑 Avviso per Collaboratori e Sviluppatori
 
-Tutto il codice sorgente, gli asset grafici, i testi, le animazioni e i file di configurazione contenuti in questa repository (progetto **UNIWAY / Luce App**) sono **protetti da copyright internazionale**.
+Tutto il codice sorgente, gli asset grafici, i testi, le animazioni e i file di configurazione contenuti in questa repository (progetto **UNIWAY**) sono **protetti da copyright internazionale**.
 
 - **NON È UN PROGETTO OPEN SOURCE.**
 - **È severamente vietata la copia, la redistribuzione, la modifica o l'utilizzo non autorizzato di QUALSIASI parte di questo codice.**

@@ -285,6 +285,10 @@ export const PhotoStoryModal: React.FC<Props> = ({ visible, photos, initialIndex
 
   const current = photos[index];
   const nextPhoto = photos[index + 1];
+
+  // Guard: index può essere momentaneamente out-of-bounds durante la transizione di swipe
+  if (!current) return null;
+
   const baseRotation = seededRotation(current.id);
 
   const throwRotateDeg = throwRot.interpolate({

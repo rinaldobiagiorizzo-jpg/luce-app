@@ -35,7 +35,7 @@ export interface Activity {
 export const SHARED_ACTIVITIES: Activity[] = [
   {
     id: '1',
-    title: 'Luce Caffè',
+    title: 'UNIWAY Caffè',
     type: 'FOOD',
     desc: '20% Off per iscritti',
     fullDesc: 'Il punto di ritrovo preferito per un caffè artigianale e lieviti freschi. Offerta speciale con il Pass.',
@@ -43,7 +43,7 @@ export const SHARED_ACTIVITIES: Activity[] = [
     color: '#FFCA28',
     lat: 41.8902,
     lng: 12.4922,
-    action: 'Ottieni Codice',
+    action: 'Scegli il tipo di offerta',
     participants: '124',
     subtitle: 'Via dei Fori Imperiali · Aperto',
     coverImg: 'https://images.unsplash.com/photo-1543007630-9710e4a00a20?w=800&q=80',
@@ -56,7 +56,7 @@ export const SHARED_ACTIVITIES: Activity[] = [
     ],
     extraCount: 121,
     phone: '+39 06 1234 5678',
-    discount: 'Sconto 20% con Luce Pass',
+    discount: 'Sconto 20% con UNIWAY Pass',
     tags: ['Caffè', 'Studio', 'Dolci', 'Relax']
   },
   {
@@ -69,7 +69,7 @@ export const SHARED_ACTIVITIES: Activity[] = [
     color: '#AB47BC',
     lat: 41.9028,
     lng: 12.4964,
-    action: 'Mettiti in Lista',
+    action: 'Scegli il tipo di offerta',
     participants: '86.4K',
     subtitle: 'DJ Set · Stasera 23:00',
     coverImg: 'https://images.unsplash.com/photo-1571266028243-d220c6a9c999?w=800&q=80',
@@ -82,7 +82,7 @@ export const SHARED_ACTIVITIES: Activity[] = [
     ],
     extraCount: 812,
     phone: '+39 06 9876 5432',
-    discount: 'Ingresso OMAGGIO in lista LUCE',
+    discount: 'Ingresso OMAGGIO in lista UNIWAY',
     tags: ['Musica', 'Clubbing', 'DJ Set', 'Festa']
   },
   {
@@ -95,7 +95,7 @@ export const SHARED_ACTIVITIES: Activity[] = [
     color: '#42A5F5',
     lat: 41.9000,
     lng: 12.5000,
-    action: 'Prenota Visita',
+    action: 'Scegli il tipo di offerta',
     participants: '42',
     subtitle: 'Piazza Sant\'Agostino · 09-19',
     coverImg: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&q=80',
@@ -141,7 +141,7 @@ export const SHARED_ACTIVITIES: Activity[] = [
     color: '#78909C',
     lat: 41.9050,
     lng: 12.5130,
-    action: 'Ordina Online',
+    action: 'Scegli il tipo di offerta',
     participants: '120',
     subtitle: 'Zona San Lorenzo · 24/7',
     coverImg: 'https://images.unsplash.com/photo-1563241527-2005a5db8ba5?w=800&q=80',
@@ -156,47 +156,47 @@ export const SHARED_ACTIVITIES: Activity[] = [
     color: '#FF5252',
     lat: 41.9050,
     lng: 12.4900,
-    action: 'Ordina Ora',
+    action: 'Scegli il tipo di offerta',
     participants: '89',
     subtitle: 'Piazza Navona · 12:00-15:00',
     coverImg: 'https://images.unsplash.com/photo-1473093226795-af9932fe5856?w=800&q=80',
   },
-  { id: '11', title: 'Sushi Zen', type: 'FOOD', desc: 'All You Can Eat €15', fullDesc: 'Il miglior sushi del quartiere.', icon: 'hash', color: '#FF7043', lat: 41.8920, lng: 12.5020, action: 'Prenota', participants: '32', subtitle: 'Viale Trastevere', coverImg: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=800&q=80' },
-  { id: '12', title: 'The Lab Club', type: 'NIGHTLIFE', desc: 'Techno Night', fullDesc: 'Evento underground internazionale.', icon: 'zap', color: '#7E57C2', lat: 41.8970, lng: 12.5120, action: 'Biglietti', participants: '2.1K', subtitle: 'Zona Ostiense', coverImg: 'https://images.unsplash.com/photo-1574169208507-84376144848b?w=800&q=80' },
+  { id: '11', title: 'Sushi Zen', type: 'FOOD', desc: 'All You Can Eat €15', fullDesc: 'Il miglior sushi del quartiere.', icon: 'hash', color: '#FF7043', lat: 41.8920, lng: 12.5020, action: 'Scegli il tipo di offerta', participants: '32', subtitle: 'Viale Trastevere', coverImg: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=800&q=80' },
+  { id: '12', title: 'The Lab Club', type: 'NIGHTLIFE', desc: 'Techno Night', fullDesc: 'Evento underground internazionale.', icon: 'zap', color: '#7E57C2', lat: 41.8970, lng: 12.5120, action: 'Scegli il tipo di offerta', participants: '2.1K', subtitle: 'Zona Ostiense', coverImg: 'https://images.unsplash.com/photo-1574169208507-84376144848b?w=800&q=80' },
 
   // ── MORE FOOD ──
-  { id: '13', title: 'Pizzeria da Baffetto', type: 'FOOD', desc: 'Pizza al taglio €3', fullDesc: 'La pizza più famosa di Roma dal 1969.', icon: 'coffee', color: '#FF5252', lat: 41.8985, lng: 12.4710, action: 'Ordina', participants: '1.8K', subtitle: 'Via del Governo Vecchio' },
-  { id: '4b', title: 'Bar dello Sport', type: 'FOOD', desc: 'Menu Utente €8', fullDesc: 'Panini e caffè a prezzo fisso.', icon: 'coffee', color: '#FF7043', lat: 41.9050, lng: 12.4930, action: 'Ordina', participants: '120', subtitle: 'Piazzale Aldo Moro' },
+  { id: '13', title: 'Pizzeria da Baffetto', type: 'FOOD', desc: 'Pizza al taglio €3', fullDesc: 'La pizza più famosa di Roma dal 1969.', icon: 'coffee', color: '#FF5252', lat: 41.8985, lng: 12.4710, action: 'Scegli il tipo di offerta', participants: '1.8K', subtitle: 'Via del Governo Vecchio' },
+  { id: '4b', title: 'Bar dello Sport', type: 'FOOD', desc: 'Menu Utente €8', fullDesc: 'Panini e caffè a prezzo fisso.', icon: 'coffee', color: '#FF7043', lat: 41.9050, lng: 12.4930, action: 'Scegli il tipo di offerta', participants: '120', subtitle: 'Piazzale Aldo Moro' },
   { id: '15', title: 'Gelato Naturale', type: 'FOOD', desc: 'Gusti artigianali', fullDesc: 'Gelato con ingredienti 100% naturali.', icon: 'coffee', color: '#FFCA28', lat: 41.8935, lng: 12.4780, action: 'Visita', participants: '245', subtitle: 'Trastevere · Aperto' },
-  { id: '16', title: 'Trapizzino', type: 'FOOD', desc: 'Street Food romano', fullDesc: 'Il trapizzino originale dal 2008.', icon: 'coffee', color: '#FF5252', lat: 41.8890, lng: 12.5050, action: 'Ordina', participants: '520', subtitle: 'Testaccio · 10-22' },
-  { id: '17', title: 'Café Noir', type: 'FOOD', desc: 'Brunch €12', fullDesc: 'Brunch internazionale e specialty coffee.', icon: 'coffee', color: '#FF7043', lat: 41.9100, lng: 12.4820, action: 'Prenota', participants: '98', subtitle: 'Prati · Sab-Dom' },
+  { id: '16', title: 'Trapizzino', type: 'FOOD', desc: 'Street Food romano', fullDesc: 'Il trapizzino originale dal 2008.', icon: 'coffee', color: '#FF5252', lat: 41.8890, lng: 12.5050, action: 'Scegli il tipo di offerta', participants: '520', subtitle: 'Testaccio · 10-22' },
+  { id: '17', title: 'Café Noir', type: 'FOOD', desc: 'Brunch €12', fullDesc: 'Brunch internazionale e specialty coffee.', icon: 'coffee', color: '#FF7043', lat: 41.9100, lng: 12.4820, action: 'Scegli il tipo di offerta', participants: '98', subtitle: 'Prati · Sab-Dom' },
 
   // ── MORE NIGHTLIFE ──
-  { id: '18', title: 'Goa Club', type: 'NIGHTLIFE', desc: 'House Music Friday', fullDesc: 'Il tempio della musica elettronica romana.', icon: 'music', color: '#AB47BC', lat: 41.8870, lng: 12.5200, action: 'Lista', participants: '12.5K', subtitle: 'Via Libetta · 23:30' },
-  { id: '19', title: 'Circolo Illuminati', type: 'NIGHTLIFE', desc: 'Indie Night', fullDesc: 'Live music e DJ set indie/alternative.', icon: 'music', color: '#7E57C2', lat: 41.8940, lng: 12.5080, action: 'Biglietti', participants: '890', subtitle: 'Ostiense · Ven-Sab' },
-  { id: '20', title: 'Lanificio 159', type: 'NIGHTLIFE', desc: 'Jazz & Soul', fullDesc: 'Ex lanificio trasformato in spazio culturale.', icon: 'music', color: '#AB47BC', lat: 41.9230, lng: 12.5180, action: 'Prenota', participants: '3.2K', subtitle: 'Pietralata · 21:00' },
-  { id: '21', title: 'Rashomon Club', type: 'NIGHTLIFE', desc: 'Drum & Bass', fullDesc: 'Underground vibes e sound system potente.', icon: 'zap', color: '#7E57C2', lat: 41.8830, lng: 12.4890, action: 'Lista', participants: '650', subtitle: 'Marconi · 00:00' },
+  { id: '18', title: 'Goa Club', type: 'NIGHTLIFE', desc: 'House Music Friday', fullDesc: 'Il tempio della musica elettronica romana.', icon: 'music', color: '#AB47BC', lat: 41.8870, lng: 12.5200, action: 'Scegli il tipo di offerta', participants: '12.5K', subtitle: 'Via Libetta · 23:30' },
+  { id: '19', title: 'Circolo Illuminati', type: 'NIGHTLIFE', desc: 'Indie Night', fullDesc: 'Live music e DJ set indie/alternative.', icon: 'music', color: '#7E57C2', lat: 41.8940, lng: 12.5080, action: 'Scegli il tipo di offerta', participants: '890', subtitle: 'Ostiense · Ven-Sab' },
+  { id: '20', title: 'Lanificio 159', type: 'NIGHTLIFE', desc: 'Jazz & Soul', fullDesc: 'Ex lanificio trasformato in spazio culturale.', icon: 'music', color: '#AB47BC', lat: 41.9230, lng: 12.5180, action: 'Scegli il tipo di offerta', participants: '3.2K', subtitle: 'Pietralata · 21:00' },
+  { id: '21', title: 'Rashomon Club', type: 'NIGHTLIFE', desc: 'Drum & Bass', fullDesc: 'Underground vibes e sound system potente.', icon: 'zap', color: '#7E57C2', lat: 41.8830, lng: 12.4890, action: 'Scegli il tipo di offerta', participants: '650', subtitle: 'Marconi · 00:00' },
 
   // ── MORE STUDY ──
   { id: '22', title: 'Coworking Hub', type: 'STUDY', desc: 'Spazio studio gratuito', fullDesc: 'WiFi veloce, prese ovunque, caffè incluso.', icon: 'book-open', color: '#42A5F5', lat: 41.9070, lng: 12.5060, action: 'Check-in', participants: '18', subtitle: 'San Lorenzo · 24/7' },
   { id: '23', title: 'Aula Studio Sapienza', type: 'STUDY', desc: 'Sessione Fisica II', fullDesc: 'Gruppo studio per esame di Fisica II.', icon: 'book-open', color: '#42A5F5', lat: 41.9020, lng: 12.5140, action: 'Partecipa', participants: '5/8 posti', subtitle: 'Città Universitaria' },
   { id: '24', title: 'Biblio Angelica', type: 'STUDY', desc: 'Maratona pre-esame', fullDesc: 'Biblioteca storica con WiFi. Silenzio assoluto.', icon: 'book-open', color: '#42A5F5', lat: 41.8995, lng: 12.4735, action: 'Vai', participants: '42', subtitle: 'Piazza S. Agostino' },
-  { id: '25', title: 'Study Café Roma3', type: 'STUDY', desc: 'Ripetizioni Analisi', fullDesc: 'Tutor disponibile per Analisi I e II.', icon: 'book-open', color: '#64B5F6', lat: 41.8680, lng: 12.4790, action: 'Prenota', participants: '2/4 posti', subtitle: 'Ostiense · 15:00' },
+  { id: '25', title: 'Study Café Roma3', type: 'STUDY', desc: 'Ripetizioni Analisi', fullDesc: 'Tutor disponibile per Analisi I e II.', icon: 'book-open', color: '#64B5F6', lat: 41.8680, lng: 12.4790, action: 'Scegli il tipo di offerta', participants: '2/4 posti', subtitle: 'Ostiense · 15:00' },
 
   // ── MORE WELLNESS ──
   { id: '26', title: 'Yoga al Parco', type: 'WELLNESS', desc: 'Lezione gratuita', fullDesc: 'Yoga all\'aperto ogni mattina alle 7.', icon: 'activity', color: '#4CAF50', lat: 41.9140, lng: 12.4850, action: 'Partecipa', participants: '35', subtitle: 'Villa Borghese · 07:00' },
-  { id: '27', title: 'CrossFit Roma', type: 'WELLNESS', desc: 'Prova gratuita', fullDesc: 'Box CrossFit con coach certificati.', icon: 'activity', color: '#66BB6A', lat: 41.8760, lng: 12.4950, action: 'Iscriviti', participants: '180', subtitle: 'Garbatella · 06-22' },
-  { id: '28', title: 'Piscina Olimpica', type: 'WELLNESS', desc: 'Nuoto libero €5', fullDesc: 'Piscina 50m riscaldata. Corsia riservata.', icon: 'activity', color: '#4CAF50', lat: 41.9200, lng: 12.4600, action: 'Prenota', participants: '310', subtitle: 'Flaminio · 06-21' },
+  { id: '27', title: 'CrossFit Roma', type: 'WELLNESS', desc: 'Prova gratuita', fullDesc: 'Box CrossFit con coach certificati.', icon: 'activity', color: '#66BB6A', lat: 41.8760, lng: 12.4950, action: 'Scegli il tipo di offerta', participants: '180', subtitle: 'Garbatella · 06-22' },
+  { id: '28', title: 'Piscina Olimpica', type: 'WELLNESS', desc: 'Nuoto libero €5', fullDesc: 'Piscina 50m riscaldata. Corsia riservata.', icon: 'activity', color: '#4CAF50', lat: 41.9200, lng: 12.4600, action: 'Scegli il tipo di offerta', participants: '310', subtitle: 'Flaminio · 06-21' },
 
   // ── CULTURE ──
-  { id: '29', title: 'MAXXI Museum', type: 'CULTURE', desc: 'Ingresso ridotto €8', fullDesc: 'Museo nazionale delle arti del XXI secolo.', icon: 'film', color: '#FFCA28', lat: 41.9280, lng: 12.4670, action: 'Biglietto', participants: '2.5K', subtitle: 'Flaminio · Mar-Dom' },
+  { id: '29', title: 'MAXXI Museum', type: 'CULTURE', desc: 'Ingresso ridotto €8', fullDesc: 'Museo nazionale delle arti del XXI secolo.', icon: 'film', color: '#FFCA28', lat: 41.9280, lng: 12.4670, action: 'Scegli il tipo di offerta', participants: '2.5K', subtitle: 'Flaminio · Mar-Dom' },
   { id: '30', title: 'Cinema Barberini', type: 'CULTURE', desc: 'Martedì promozione €5', fullDesc: 'Prima visione e rassegne d\'autore.', icon: 'film', color: '#FFA726', lat: 41.9040, lng: 12.4890, action: 'Programma', participants: '780', subtitle: 'Via Barberini' },
-  { id: '31', title: 'Teatro India', type: 'CULTURE', desc: 'Spettacolo stasera', fullDesc: 'Teatro contemporaneo sulla riva del Tevere.', icon: 'film', color: '#FFCA28', lat: 41.8700, lng: 12.4720, action: 'Biglietti', participants: '150', subtitle: 'Marconi · 21:00' },
+  { id: '31', title: 'Teatro India', type: 'CULTURE', desc: 'Spettacolo stasera', fullDesc: 'Teatro contemporaneo sulla riva del Tevere.', icon: 'film', color: '#FFCA28', lat: 41.8700, lng: 12.4720, action: 'Scegli il tipo di offerta', participants: '150', subtitle: 'Marconi · 21:00' },
 
   // ── SERVICES ──
   { id: '32_b', title: 'Lavanderia Smart', type: 'SERVICES', desc: 'Self-service 24/7', fullDesc: 'Lavatrici e asciugatrici automatiche.', icon: 'briefcase', color: '#78909C', lat: 41.8910, lng: 12.4930, action: 'Mappa', participants: '55', subtitle: 'Trastevere' },
-  { id: '33', title: 'Bike Sharing Luce', type: 'SERVICES', desc: '€0.50/corsa iscritti', fullDesc: 'Bici elettriche in tutta Roma.', icon: 'briefcase', color: '#90A4AE', lat: 41.9010, lng: 12.5010, action: 'Sblocca', participants: '4.2K', subtitle: '150+ stazioni' },
-  { id: '34_b', title: 'Copisteria Express', type: 'SERVICES', desc: 'Stampa €0.03/pag', fullDesc: 'Stampa, rilegatura e plotter per tesi.', icon: 'briefcase', color: '#78909C', lat: 41.9050, lng: 12.5130, action: 'Ordina', participants: '120', subtitle: 'San Lorenzo · 08-20' },
+  { id: '33', title: 'Bike Sharing UNIWAY', type: 'SERVICES', desc: '€0.50/corsa iscritti', fullDesc: 'Bici elettriche in tutta Roma.', icon: 'briefcase', color: '#90A4AE', lat: 41.9010, lng: 12.5010, action: 'Scegli il tipo di offerta', participants: '4.2K', subtitle: '150+ stazioni' },
+  { id: '34_b', title: 'Copisteria Express', type: 'SERVICES', desc: 'Stampa €0.03/pag', fullDesc: 'Stampa, rilegatura e plotter per tesi.', icon: 'briefcase', color: '#78909C', lat: 41.9050, lng: 12.5130, action: 'Scegli il tipo di offerta', participants: '120', subtitle: 'San Lorenzo · 08-20' },
 
   // ── UNIVERSITY LIFE & STUDY GROUPS ──
   {
@@ -249,7 +249,7 @@ export const SHARED_ACTIVITIES: Activity[] = [
     color: '#673AB7',
     lat: 41.8990,
     lng: 12.5180,
-    action: 'Prenota Posto',
+    action: 'Scegli il tipo di offerta',
     participants: '1.2K',
     subtitle: 'Piazzale della Minerva',
     coverImg: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=800&q=80',

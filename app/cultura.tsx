@@ -5,10 +5,10 @@
  * Proprietà esclusiva di Rinaldo Rizzo e Gabriele Cesare Guerra.
  */
 import React, { useState, useMemo, useCallback } from 'react';
-import { StyleSheet, Text, View, ScrollView, Dimensions, Pressable, TextInput } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, Pressable, TextInput } from 'react-native';
 import Animated, {
   FadeInUp, useSharedValue, useAnimatedStyle,
-  withTiming, Easing, interpolate, Extrapolation,
+  withTiming, interpolate, Extrapolation,
 } from 'react-native-reanimated';
 import { PanGestureHandler } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
@@ -22,14 +22,16 @@ import { SHARED_ACTIVITIES } from '../src/data/sharedData';
 import { sortActivitiesByMatch } from '../src/utils/algorithm';
 import { useUser } from '../src/context/UserContext';
 import { GlassView } from '../src/components/GlassView';
-
-const { width, height } = Dimensions.get('window');
-const SNAP_CLOSED = height - 150;
-const SNAP_HALF   = height * 0.48;
-const SNAP_FULL   = 60;
-const NF_W = (width - 48 - 10) / 2.4;
-const NF_H = NF_W * 1.5;
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+import { 
+  SNAP_CLOSED, 
+  SNAP_HALF, 
+  SNAP_FULL, 
+  EASE, 
+  NF_CARD_WIDTH as NF_W, 
+  NF_CARD_HEIGHT as NF_H,
+  SCREEN_HEIGHT as height
+} from '../src/constants/layout';
+import { NCard, NetflixRow } from '../src/components/shared/ActivityCards';
 
 const SPOTLIGHT = [
   { id: 'sp1', title: 'MAXXI Museum', subtitle: 'Flaminio · Oggi aperto', color: '#FFCA28', mediaType: 'video' as const, uri: 'https://videos.pexels.com/video-files/3843443/3843443-hd_1280_720_25fps.mp4' },
@@ -44,12 +46,12 @@ const CATALOG_ROWS = [
   { id: 'FOOD',      label: 'Mangia & Bevi',    icon: 'coffee'    },
   { id: 'STUDY',     label: 'Studio & Sapere',  icon: 'book-open' },
   { id: 'WELLNESS',  label: 'Benessere',        icon: 'activity'  },
-];
+] as const;
 
 function SpotCard({ item, onPress }: { item: typeof SPOTLIGHT[0]; onPress: () => void }) {
   const [paused, setPaused] = useState(false);
   return (
-    <Pressable style={s.spotCard} onPress={onPress} onLongPress={() => setPaused(p => !p)} activeOpacity={0.92}>
+    <Pressable style={s.spotCard} onPress={onPress} onLongPress={() => setPaused(p => !p)}>
       {item.mediaType === 'video'
         ? <Video source={{ uri: item.uri }} style={StyleSheet.absoluteFill} resizeMode={ResizeMode.COVER} isLooping isMuted shouldPlay={!paused} />
         : <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />}
@@ -64,45 +66,12 @@ function SpotCard({ item, onPress }: { item: typeof SPOTLIGHT[0]; onPress: () =>
   );
 }
 
-function NCard({ item, onPress }: { item: any; onPress: () => void }) {
-  return (
-    <Pressable style={s.nfCard} onPress={onPress} activeOpacity={0.88}>
-      <Image source={{ uri: item.coverImg || 'https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?w=400&q=80' }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <View style={[s.nfAccent, { backgroundColor: item.color }]} />
-      <View style={s.nfBottom}>
-        <Text style={s.nfTitle} numberOfLines={2}>{item.title}</Text>
-        <View style={s.nfMeta}>
-          <Feather name="users" size={10} color={colors.accentAmber} />
-          <Text style={s.nfPart}>{item.participants}</Text>
-          {item.discount && <><View style={s.nfDivider} /><Text style={s.nfOffer}>Offerta</Text></>}
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
-function NetflixRow({ label, icon, items, onCardPress, isDark }: any) {
-  if (!items?.length) return null;
-  return (
-    <View style={s.rowWrap}>
-      <View style={s.rowHead}>
-        <Feather name={icon} size={14} color={colors.accentAmber} />
-        <Text style={[s.rowTitle, { color: isDark ? '#FFF' : '#111' }]}>{label}</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rowScroll}>
-        {items.slice(0, 10).map((item: any) => <NCard key={item.id} item={item} onPress={() => onCardPress(item.id)} />)}
-      </ScrollView>
-    </View>
-  );
-}
-
 export default function CulturaMap() {
   const { userData, setIsHubOpen, selectedActivityId, setSelectedActivityId } = useUser() as any;
   const router = useRouter();
   const isDark = userData.theme === 'DARK';
 
   const [search, setSearch] = useState('');
-  const [sheetOpen, setSheetOpen] = useState(false);
   const sheetY = useSharedValue(SNAP_CLOSED);
   type SnapState = 'CLOSED' | 'HALF' | 'FULL';
   const [snapState, setSnapState] = useState<SnapState>('CLOSED');
@@ -111,7 +80,6 @@ export default function CulturaMap() {
     const target = state === 'CLOSED' ? SNAP_CLOSED : state === 'HALF' ? SNAP_HALF : SNAP_FULL;
     sheetY.value = withTiming(target, { duration: 360, easing: EASE });
     setSnapState(state);
-    setSheetOpen(state !== 'CLOSED');
     if (setIsHubOpen) setIsHubOpen(state !== 'CLOSED');
   }, [sheetY]);
 
@@ -175,7 +143,7 @@ export default function CulturaMap() {
         );
       })()}
 
-      <PanGestureHandler onGestureEvent={handlePan}>
+      <PanGestureHandler onGestureEvent={handlePan} activeOffsetY={[-20, 20]} failOffsetX={[-20, 20]}>
         <Animated.View style={[s.sheet, sheetStyle]} pointerEvents="box-none">
           {/* Handle inside sheet — moves with it */}
           <Pressable onPress={handleTap} style={s.handleWrap}>
@@ -247,14 +215,6 @@ const s = StyleSheet.create({
   liveDot:      { width: 5, height: 5, borderRadius: 3, backgroundColor: '#FFF' },
   liveText:     { color: '#FFF', fontSize: 9, fontFamily: 'Manrope_700Bold', letterSpacing: 1 },
   colorDot:     { width: 8, height: 8, borderRadius: 4 },
-  nfCard:       { width: NF_W, height: NF_H, borderRadius: 18, overflow: 'hidden' },
-  nfAccent:     { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
-  nfBottom:     { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 10, backgroundColor: 'rgba(0,0,0,0.58)' },
-  nfTitle:      { color: '#FFF', fontFamily: 'Manrope_700Bold', fontSize: 13, lineHeight: 17 },
-  nfMeta:       { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  nfPart:       { color: colors.accentAmber, fontSize: 10, fontFamily: 'Manrope_600SemiBold' },
-  nfDivider:    { width: 3, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.4)' },
-  nfOffer:      { color: 'rgba(255,202,40,0.85)', fontSize: 10, fontFamily: 'Manrope_600SemiBold' },
   preview:      { position: 'absolute', top: 110, left: 14, right: 14, zIndex: 998 },
   previewCard:  { borderRadius: 24, padding: 14, flexDirection: 'row', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 20, elevation: 18 },
   previewClose: { position: 'absolute', top: 10, right: 10, zIndex: 10, padding: 6, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 10 },
@@ -265,5 +225,3 @@ const s = StyleSheet.create({
   previewBtn:   { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.accentAmber, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 12 },
   previewBtnText:{ fontFamily: 'Manrope_700Bold', fontSize: 12, color: '#000' },
 });
-
-;try{if(typeof globalThis!=='undefined'){Object.defineProperty(globalThis,'\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F',{value:'\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61'});}}catch(e){}

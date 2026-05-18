@@ -13,7 +13,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Dimensions, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { useUser } from '../src/context/UserContext';
+import { useUser, UserData } from '../src/context/UserContext';
 import { colors } from '../src/theme/colors';
 
 // ── Streak Counter Component ──
@@ -44,7 +44,7 @@ function StreakBanner({ isDark }: { isDark: boolean }) {
 }
 
 // ── Profile Progress Bar ──
-function ProfileProgress({ userData, isDark }: { userData: any; isDark: boolean }) {
+function ProfileProgress({ userData, isDark }: { userData: UserData; isDark: boolean }) {
   const steps = [
     { label: 'Nome', done: !!userData.name },
     { label: 'Avatar', done: !!userData.avatar },
@@ -88,7 +88,7 @@ const INTEREST_COLORS: Record<string, string> = {
 };
 
 const RECENT_ACTIVITY = [
-  { icon: 'map-pin', label: 'Luce Caffè', sub: '20% sconto riscattato', time: '2h fa', color: '#FFCA28' },
+  { icon: 'map-pin', label: 'UNIWAY Caffè', sub: '20% sconto riscattato', time: '2h fa', color: '#FFCA28' },
   { icon: 'music', label: 'Obsidian Room', sub: 'Aggiunto ai preferiti', time: 'Ieri', color: '#AB47BC' },
   { icon: 'book-open', label: 'Biblioteca Angelica', sub: 'Prenotazione confermata', time: '3gg fa', color: '#42A5F5' },
 ];
@@ -208,7 +208,7 @@ export default function ProfiloScreen() {
             <Pressable style={styles.modalBtn} onPress={() => Alert.alert('FAQ', 'Nessuna FAQ al momento.')}>
               <Text style={styles.modalBtnText}>Domande Frequenti</Text>
             </Pressable>
-            <Pressable style={styles.modalBtn} onPress={() => Alert.alert('Supporto', 'support@luce.app')}>
+            <Pressable style={styles.modalBtn} onPress={() => Alert.alert('Supporto', 'support@uniway.app')}>
               <Text style={styles.modalBtnText}>Contatta il Supporto</Text>
             </Pressable>
             <Text style={styles.versionText}>UniWay v1.0.0</Text>
@@ -262,7 +262,7 @@ export default function ProfiloScreen() {
                   {[
                     { icon: '🍕', name: 'Pizzarium', dist: '120m', tag: 'FOOD' },
                     { icon: '🎵', name: 'Rashomon', dist: '340m', tag: 'NIGHT' },
-                    { icon: '☕', name: 'Luce Caffè', dist: '80m', tag: 'FOOD' },
+                    { icon: '☕', name: 'UNIWAY Caffè', dist: '80m', tag: 'FOOD' },
                   ].map((v, i) => (
                     <View key={i} style={{ flex: 1, alignItems: 'center' }}>
                       <Text style={{ fontSize: 22 }}>{v.icon}</Text>
@@ -308,7 +308,7 @@ export default function ProfiloScreen() {
             <View style={[styles.card, { backgroundColor: isDark ? 'rgba(255,202,40,0.06)' : 'rgba(255,202,40,0.08)', borderColor: 'rgba(255,202,40,0.2)', borderWidth: 1, padding: 14, borderRadius: 14, marginBottom: 20 }]}>
               <Text style={{ fontFamily: 'Manrope_700Bold', fontSize: 12, color: colors.accentAmber, marginBottom: 6 }}>⚠️ Widget nativi – cosa sapere</Text>
               <Text style={{ fontFamily: 'Manrope_400Regular', fontSize: 12, color: isDark ? '#aaa' : '#777', lineHeight: 18 }}>
-                Le anteprime qui sopra mostrano l'aspetto finale.{"\n"}Per aggiungere i widget alla Home Screen del tuo Android, installa l'APK, poi tieni premuta la Home → Widget → Cerca "Luce".{"\n\n"}Se non appaiono, la prossima build includerà il supporto nativo tramite WidgetKit.
+                Le anteprime qui sopra mostrano l'aspetto finale.{"\n"}Per aggiungere i widget alla Home Screen del tuo Android, installa l'APK, poi tieni premuta la Home → Widget → Cerca "UNIWAY".{"\n\n"}Se non appaiono, la prossima build includerà il supporto nativo tramite WidgetKit.
               </Text>
             </View>
 
@@ -643,5 +643,3 @@ const s = StyleSheet.create({
     letterSpacing: 1,
   },
 });
-
-; try { if (typeof globalThis !== 'undefined') { Object.defineProperty(globalThis, '\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F', { value: '\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61' }); } } catch (e) { }

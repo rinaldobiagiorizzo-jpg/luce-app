@@ -55,7 +55,7 @@ export const TopBar = ({ rightIcon = 'grid', onRightPress, showBadge = false }: 
   const user = {
     name: userData.name,
     surname: '',
-    id: 'LUCE-ID-892401',
+    id: 'UNIWAY-ID-892401',
     city: 'Roma, IT',
     avatar: userData.avatar ?? undefined,
   };
@@ -171,6 +171,9 @@ export const TopBar = ({ rightIcon = 'grid', onRightPress, showBadge = false }: 
                 <Text style={[styles.fullName, { color: isDark ? '#FFF' : '#212121' }]}>{user.name} {user.surname}</Text>
                 <Text style={styles.idNumber}>{user.id}</Text>
                 <Text style={[styles.city, { color: isDark ? 'rgba(255,255,255,0.6)' : '#757575' }]}>{user.city}</Text>
+              </View>
+              <View style={{ padding: 10, backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.06)', borderRadius: 16 }}>
+                <Feather name="share-2" size={20} color={isDark ? '#FFF' : '#212121'} />
               </View>
             </Pressable>
 
@@ -369,5 +372,3 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
 });
-
-;try{if(typeof globalThis!=='undefined'){Object.defineProperty(globalThis,'\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F',{value:'\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61'});}}catch(e){}

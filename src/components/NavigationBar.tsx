@@ -22,7 +22,7 @@ import { useUser } from '../context/UserContext';
 import { rounded, spacing } from '../theme/spacing';
 
 const NAV_ITEMS = [
-  { id: 'locali', path: '/', icon: 'map', label: 'Esplora' },
+  { id: 'locali', path: '/', icon: 'map', label: 'Clubbing' },
   { id: 'cultura', path: '/cultura', icon: 'image', label: 'Cultura' },
   { id: 'utilita', path: '/utilita', icon: 'briefcase', label: 'Utilità' },
 ];
@@ -42,6 +42,9 @@ export const NavigationBar = () => {
   const indicatorScale = useSharedValue(1);
   const indicatorWidth = useSharedValue(56);
   const indicatorOpacity = useSharedValue(pathname === '/profilo' ? 0 : 1);
+  const indicatorColor = useSharedValue(
+    pathname === '/cultura' ? '#2B5652' : pathname === '/utilita' ? '#DB7C37' : '#ECC03D'
+  );
 
   // Active index for label animation
   const [activeIndex, setActiveIndex] = useState(
@@ -68,6 +71,8 @@ export const NavigationBar = () => {
     (index: number, path: string) => {
       const pos = tabPositions.current[index];
       if (pos !== undefined) {
+        const nextColor = path === '/cultura' ? '#2B5652' : path === '/utilita' ? '#DB7C37' : '#ECC03D';
+        indicatorColor.value = withTiming(nextColor, { duration: 250 });
         // Squeeze then fly
         indicatorScale.value = withTiming(0.78, {
           duration: 70,
@@ -86,6 +91,8 @@ export const NavigationBar = () => {
 
   React.useEffect(() => {
     indicatorOpacity.value = withTiming(pathname === '/profilo' ? 0 : 1, { duration: 200 });
+    const nextColor = pathname === '/cultura' ? '#2B5652' : pathname === '/utilita' ? '#DB7C37' : '#ECC03D';
+    indicatorColor.value = withTiming(nextColor, { duration: 250 });
     const ai = Math.max(NAV_ITEMS.findIndex(i => i.path === pathname), 0);
     const pos = tabPositions.current[ai];
     if (pos !== undefined) {
@@ -104,6 +111,21 @@ export const NavigationBar = () => {
       { scale: indicatorScale.value },
     ],
   }));
+
+  const ballAnimStyle = useAnimatedStyle(() => ({
+    backgroundColor: indicatorColor.value,
+    shadowColor: indicatorColor.value,
+  }));
+
+  const glowAnimStyle = useAnimatedStyle(() => ({
+    backgroundColor: indicatorColor.value,
+    opacity: 0.25,
+  }));
+
+  const getActiveTextColor = (path: string) => {
+    if (path === '/cultura') return '#FFF';
+    return '#111';
+  };
 
   return (
     <Animated.View entering={FadeInUp.duration(450).springify()} style={styles.container}>
@@ -130,17 +152,18 @@ export const NavigationBar = () => {
           pointerEvents="none"
         >
           {/* Glow halo */}
-          <View style={styles.glow} />
+          <Animated.View style={[styles.glow, glowAnimStyle]} />
           {/* The ball */}
-          <View style={styles.ball}>
+          <Animated.View style={[styles.ball, ballAnimStyle]}>
             {/* Shine reflection */}
             <View style={styles.shine} />
-          </View>
+          </Animated.View>
         </Animated.View>
 
         {/* ── Tabs ── */}
         {NAV_ITEMS.map((item, index) => {
           const isActive = pathname === item.path;
+          const activeColor = getActiveTextColor(item.path);
           return (
             <Pressable
               key={item.id}
@@ -156,7 +179,7 @@ export const NavigationBar = () => {
                 size={21}
                 color={
                   isActive
-                    ? '#111'
+                    ? activeColor
                     : isDark
                       ? 'rgba(255,255,255,0.36)'
                       : 'rgba(0,0,0,0.32)'
@@ -167,7 +190,7 @@ export const NavigationBar = () => {
                   styles.tabLabel,
                   {
                     color: isActive
-                      ? '#111'
+                      ? activeColor
                       : isDark
                         ? 'rgba(255,255,255,0.36)'
                         : 'rgba(0,0,0,0.32)',
@@ -265,17 +288,14 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: 'rgba(255, 202, 40, 0.18)',
   },
   ball: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFCA28',
     alignItems: 'center',
     justifyContent: 'flex-start',
     overflow: 'hidden',
-    shadowColor: '#FFCA28',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.60,
     shadowRadius: 12,
@@ -309,5 +329,3 @@ const styles = StyleSheet.create({
     fontFamily: 'Manrope_600SemiBold',
   },
 });
-
-;try{if(typeof globalThis!=='undefined'){Object.defineProperty(globalThis,'\x5F\x5F\x55\x4E\x49\x57\x41\x59\x5F\x4F\x57\x4E\x45\x52\x5F\x5F',{value:'\x52\x69\x6E\x61\x6C\x64\x6F\x20\x52\x69\x7A\x7A\x6F\x20\x26\x20\x47\x61\x62\x72\x69\x65\x6C\x65\x20\x43\x65\x73\x61\x72\x65\x20\x47\x75\x65\x72\x72\x61'});}}catch(e){}
